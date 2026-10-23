@@ -2,6 +2,9 @@
 
 An editorial saree storefront built with React, Vite, Supabase, and Vercel.
 
+**Website name:** Legacy — Sarees of Distinction  
+**Production:** https://legacy-two-cyan.vercel.app
+
 ## Features
 
 - Responsive luxury-fashion storefront
