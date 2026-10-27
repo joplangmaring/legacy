@@ -78,6 +78,18 @@ const DEMO_PRODUCTS = [
 const categories = ['All', 'Kanjivaram', 'Handloom', 'Chanderi', 'Tissue']
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
+function BrandMark({ showTagline = true }) {
+  return (
+    <span className="brand-mark">
+      <img src="/brand/legacy-fashion-logo-192.png" alt="" aria-hidden="true" />
+      <span className="brand-copy">
+        <strong>Legacy Fashion</strong>
+        {showTagline && <small>Sarees of distinction</small>}
+      </span>
+    </span>
+  )
+}
+
 function useLockBody(locked) {
   useEffect(() => {
     document.body.style.overflow = locked ? 'hidden' : ''
@@ -152,7 +164,7 @@ function App() {
       <div className="announcement">Complimentary shipping across India on orders above ₹5,000</div>
       <header className="header">
         <button className="icon-button mobile-menu" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Menu /></button>
-        <a className="wordmark" href="#top" aria-label="Legacy home"><span>LEGACY</span><small>SAREES OF DISTINCTION</small></a>
+        <a className="wordmark" href="#top" aria-label="Legacy Fashion home"><BrandMark /></a>
         <nav aria-label="Main navigation">
           <a href="#collection">New arrivals</a>
           <a href="#collection">Silk sarees</a>
@@ -194,7 +206,7 @@ function App() {
           <p>Not merely worn.</p>
           <h2>Collected. Remembered. <em>Passed on.</em></h2>
           <div className="manifesto-grid">
-            <p>Legacy brings together expressive colour, enduring craft, and sarees selected to live far beyond a season.</p>
+            <p>Legacy Fashion brings together expressive colour, enduring craft, and sarees selected to live far beyond a season.</p>
             <div className="craft-stats">
               <span><b>01</b> Curated, never crowded</span>
               <span><b>02</b> Transparent craft stories</span>
@@ -227,11 +239,11 @@ function App() {
       </main>
 
       <footer>
-        <div className="footer-brand"><span>LEGACY</span><p>Sarees that outlive the moment.</p></div>
+        <div className="footer-brand"><BrandMark /><p>Sarees that outlive the moment.</p></div>
         <div><h4>Shop</h4><a href="#collection">New arrivals</a><a href="#collection">All sarees</a><a href="#collection">Festive edit</a></div>
         <div><h4>Care</h4><a href="#story">Our story</a><a href="mailto:hello@legacyfashion.in">Contact</a><button onClick={() => setStudioOpen(true)}>Seller studio</button></div>
         <div className="social"><h4>Follow the drape</h4><a href="https://instagram.com" target="_blank" rel="noreferrer"><Instagram /> Instagram</a></div>
-        <p className="copyright">© {new Date().getFullYear()} Legacy. Crafted with care in India.</p>
+        <p className="copyright">© {new Date().getFullYear()} Legacy Fashion. Crafted with care in India.</p>
       </footer>
 
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} cart={cart} total={total} onChange={changeQuantity} />
@@ -350,7 +362,7 @@ function SellerStudio({ open, onClose, onPublished }) {
 }
 
 function MobileMenu({ open, onClose, onStudio }) {
-  return <div className={`mobile-panel ${open ? 'open' : ''}`}><div className="mobile-panel-head"><span>LEGACY</span><button className="icon-button" onClick={onClose}><X /></button></div><a href="#collection" onClick={onClose}>New arrivals <ChevronRight /></a><a href="#collection" onClick={onClose}>Silk sarees <ChevronRight /></a><a href="#story" onClick={onClose}>Our story <ChevronRight /></a><button onClick={onStudio}>Seller studio <ChevronRight /></button><p>Sarees that outlive the moment.</p></div>
+  return <div className={`mobile-panel ${open ? 'open' : ''}`}><div className="mobile-panel-head"><BrandMark showTagline={false} /><button className="icon-button" onClick={onClose}><X /></button></div><a href="#collection" onClick={onClose}>New arrivals <ChevronRight /></a><a href="#collection" onClick={onClose}>Silk sarees <ChevronRight /></a><a href="#story" onClick={onClose}>Our story <ChevronRight /></a><button onClick={onStudio}>Seller studio <ChevronRight /></button><p>Sarees that outlive the moment.</p></div>
 }
 
 export default App
