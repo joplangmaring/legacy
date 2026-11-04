@@ -172,7 +172,7 @@ function App() {
         </nav>
         <div className="header-actions">
           <button className="icon-button search-toggle" aria-label="Search collection" onClick={() => document.querySelector('#collection-search')?.focus()}><Search /></button>
-          <button className="studio-link" onClick={() => setStudioOpen(true)}><UserRound /> Seller studio</button>
+          <a href="/admin" className="studio-link"><UserRound /> Admin Studio</a>
           <button className="cart-button" onClick={() => setCartOpen(true)} aria-label={`Open cart with ${count} items`}>
             <ShoppingBag /> <span>Bag</span><b>{count}</b>
           </button>
@@ -241,7 +241,7 @@ function App() {
       <footer>
         <div className="footer-brand"><BrandMark /><p>Sarees that outlive the moment.</p></div>
         <div><h4>Shop</h4><a href="#collection">New arrivals</a><a href="#collection">All sarees</a><a href="#collection">Festive edit</a></div>
-        <div><h4>Care</h4><a href="#story">Our story</a><a href="mailto:hello@legacyfashion.in">Contact</a><button onClick={() => setStudioOpen(true)}>Seller studio</button></div>
+        <div><h4>Care</h4><a href="#story">Our story</a><a href="mailto:hello@legacyfashion.in">Contact</a><a href="/admin">Admin Studio</a></div>
         <div className="social"><h4>Follow the drape</h4><a href="https://instagram.com" target="_blank" rel="noreferrer"><Instagram /> Instagram</a></div>
         <p className="copyright">© {new Date().getFullYear()} Legacy Fashion. Crafted with care in India.</p>
       </footer>
@@ -361,8 +361,8 @@ function SellerStudio({ open, onClose, onPublished }) {
   )
 }
 
-function MobileMenu({ open, onClose, onStudio }) {
-  return <div className={`mobile-panel ${open ? 'open' : ''}`}><div className="mobile-panel-head"><BrandMark showTagline={false} /><button className="icon-button" onClick={onClose}><X /></button></div><a href="#collection" onClick={onClose}>New arrivals <ChevronRight /></a><a href="#collection" onClick={onClose}>Silk sarees <ChevronRight /></a><a href="#story" onClick={onClose}>Our story <ChevronRight /></a><button onClick={onStudio}>Seller studio <ChevronRight /></button><p>Sarees that outlive the moment.</p></div>
+function MobileMenu({ open, onClose }) {
+  return <div className={`mobile-panel ${open ? 'open' : ''}`}><div className="mobile-panel-head"><BrandMark showTagline={false} /><button className="icon-button" onClick={onClose}><X /></button></div><a href="#collection" onClick={onClose}>New arrivals <ChevronRight /></a><a href="#collection" onClick={onClose}>Silk sarees <ChevronRight /></a><a href="#story" onClick={onClose}>Our story <ChevronRight /></a><a href="/admin">Admin Studio <ChevronRight /></a><p>Sarees that outlive the moment.</p></div>
 }
 
 export default App
