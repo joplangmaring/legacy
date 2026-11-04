@@ -37,12 +37,11 @@ export default function Admin() {
   const [authLoading, setAuthLoading] = useState(true)
 
   // Auth form states
-  const [authMode, setAuthMode] = useState('password') // 'password' | 'signup' | 'magic'
+  const [authMode, setAuthMode] = useState('login') // 'login' | 'signup'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [authMsg, setAuthMsg] = useState('')
-  const [authSuccess, setAuthSuccess] = useState(false)
   const [authBusy, setAuthBusy] = useState(false)
 
   // Products state
@@ -184,35 +183,7 @@ export default function Admin() {
       setPassword('')
     } else {
       setAuthMsg('Admin account registered! You can now sign in with your password.')
-      setAuthMode('password')
-    }
-    setAuthBusy(false)
-  }
-
-  // 3. Magic Link Sign-in (Fallback)
-  async function handleMagicSignIn(e) {
-    e.preventDefault()
-    setAuthBusy(true)
-    setAuthMsg('')
-    setAuthSuccess(false)
-
-    localStorage.setItem('admin_auth_in_progress', 'true')
-
-    const targetRedirectUrl = window.location.origin.includes('localhost')
-      ? `${window.location.origin}/admin`
-      : 'https://legacyfashion.online/admin'
-
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: targetRedirectUrl },
-    })
-
-    if (error) {
-      setAuthMsg(error.message)
-      setAuthSuccess(false)
-    } else {
-      setAuthSuccess(true)
-      setAuthMsg(`Verification link sent! Check your inbox for ${email}.`)
+      setAuthMode('login')
     }
     setAuthBusy(false)
   }
@@ -223,7 +194,6 @@ export default function Admin() {
     localStorage.removeItem('admin_auth_in_progress')
     setSession(null)
     setProducts([])
-    setAuthSuccess(false)
     setAuthMsg('')
     setPassword('')
   }
@@ -436,33 +406,8 @@ export default function Admin() {
             <span className="eyebrow"><span></span> Portal Access</span>
             <h2>Sign in to Admin</h2>
 
-            {/* Auth Mode Tabs */}
-            <div className="auth-tab-row">
-              <button
-                type="button"
-                className={`auth-tab-btn ${authMode === 'password' || authMode === 'signup' ? 'active' : ''}`}
-                onClick={() => {
-                  setAuthMode('password')
-                  setAuthMsg('')
-                }}
-              >
-                Password Login
-              </button>
-              <button
-                type="button"
-                className={`auth-tab-btn ${authMode === 'magic' ? 'active' : ''}`}
-                onClick={() => {
-                  setAuthMode('magic')
-                  setAuthMsg('')
-                  setAuthSuccess(false)
-                }}
-              >
-                Magic Link
-              </button>
-            </div>
-
-            {/* Mode 1: Password Sign In */}
-            {authMode === 'password' && (
+            {/* Password Sign In */}
+            {authMode === 'login' && (
               <form onSubmit={handlePasswordSignIn} className="admin-auth-form">
                 <div className="auth-field-group">
                   <label htmlFor="admin-email">Email Address</label>
@@ -536,7 +481,7 @@ export default function Admin() {
               </form>
             )}
 
-            {/* Mode 2: Password Sign Up */}
+            {/* Password Sign Up */}
             {authMode === 'signup' && (
               <form onSubmit={handlePasswordSignUp} className="admin-auth-form">
                 <div className="auth-field-group">
@@ -602,7 +547,7 @@ export default function Admin() {
                   <button
                     type="button"
                     onClick={() => {
-                      setAuthMode('password')
+                      setAuthMode('login')
                       setAuthMsg('')
                     }}
                   >
@@ -610,68 +555,6 @@ export default function Admin() {
                   </button>
                 </div>
               </form>
-            )}
-
-            {/* Mode 3: Magic Link OTP */}
-            {authMode === 'magic' && (
-              authSuccess ? (
-                <div className="auth-success-card">
-                  <div className="auth-success-icon">
-                    <Check size={24} />
-                  </div>
-                  <h3>Check your inbox</h3>
-                  <p>
-                    We emailed a verification link to <strong>{email}</strong>.
-                  </p>
-                  <button
-                    type="button"
-                    className="auth-resend-btn"
-                    onClick={() => {
-                      setAuthSuccess(false)
-                      setAuthMsg('')
-                    }}
-                  >
-                    Send another email
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleMagicSignIn} className="admin-auth-form">
-                  <div className="auth-field-group">
-                    <label htmlFor="magic-email">Email Address</label>
-                    <div className="input-with-icon">
-                      <Mail size={16} className="field-icon" />
-                      <input
-                        id="magic-email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="admin@legacyfashion.online"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="auth-submit-btn"
-                    disabled={authBusy}
-                  >
-                    {authBusy ? (
-                      <>
-                        <LoaderCircle className="spin-icon" size={18} />
-                        <span>Sending link…</span>
-                      </>
-                    ) : (
-                      <>
-                        <Mail size={16} />
-                        <span>Send Magic Link</span>
-                        <ArrowRight size={16} />
-                      </>
-                    )}
-                  </button>
-                  {authMsg && <p className="form-message error">{authMsg}</p>}
-                </form>
-              )
             )}
           </div>
         ) : (
