@@ -283,7 +283,11 @@ function CartDrawer({ open, onClose, cart, total, onChange }) {
             </div>
           ))}
         </div>
-        {!!cart.length && <div className="drawer-foot"><div><span>Subtotal</span><strong>{money.format(total)}</strong></div><p>Shipping and taxes are calculated at checkout.</p><button className="checkout" onClick={() => alert('Checkout can be connected to your preferred payment provider next.')}>Continue to checkout <ArrowRight /></button><small><LockKeyhole /> Secure checkout</small></div>}
+        {!!cart.length && <div className="drawer-foot"><div><span>Subtotal</span><strong>{money.format(total)}</strong></div><p>Shipping and taxes are calculated at checkout.</p><button className="checkout" onClick={() => {
+          const lines = cart.map(item => `• ${item.name} ×${item.quantity} — ${money.format(item.price * item.quantity)}`).join('\n')
+          const msg = `Hello! I'd like to place an order from Legacy Fashion:\n\n${lines}\n\nTotal: ${money.format(total)}\n\nPlease confirm availability and delivery details.`
+          window.open(`https://wa.me/919444367345?text=${encodeURIComponent(msg)}`, '_blank')
+        }}>Continue to checkout <ArrowRight /></button><small><LockKeyhole /> Secure checkout</small></div>}
       </aside>
     </div>
   )
