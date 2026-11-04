@@ -186,7 +186,7 @@ function App() {
             <a className="primary-cta" href="#collection">Explore the collection <ArrowRight /></a>
             <div className="hero-notes">
               <span><Check /> Authenticated weaves</span>
-              <span><Check /> Easy 7-day returns</span>
+              <span><Check /> Authentic handpicked weaves</span>
             </div>
           </div>
           <div className="hero-visual">
@@ -283,10 +283,10 @@ function CartDrawer({ open, onClose, cart, total, onChange }) {
             </div>
           ))}
         </div>
-        {!!cart.length && <div className="drawer-foot"><div><span>Subtotal</span><strong>{money.format(total)}</strong></div><p>Shipping and taxes are calculated at checkout.</p><button className="checkout" onClick={() => {
+        {!!cart.length && <div className="drawer-foot"><div><span>Subtotal</span><strong>{money.format(total)}</strong></div><p>Shipping and taxes are calculated at checkout.</p><p className="no-return-notice">⚠️ All sales are final. No returns or exchanges once an order is placed.</p><button className="checkout" onClick={() => {
           const lines = cart.map(item => `• ${item.name} ×${item.quantity} — ${money.format(item.price * item.quantity)}`).join('\n')
           const msg = `Hello! I'd like to place an order from Legacy Fashion:\n\n${lines}\n\nTotal: ${money.format(total)}\n\nPlease confirm availability and delivery details.`
-          window.open(`https://wa.me/919444367345?text=${encodeURIComponent(msg)}`, '_blank')
+          window.open(`https://wa.me/918015019220?text=${encodeURIComponent(msg)}`, '_blank')
         }}>Continue to checkout <ArrowRight /></button><small><LockKeyhole /> Secure checkout</small></div>}
       </aside>
     </div>

@@ -160,6 +160,7 @@ footer a, footer button { display: block; border: 0; padding: 0; background: tra
 .drawer-foot { padding: 24px 30px 28px; border-top: 1px solid var(--line); background: #e4f1ee; }
 .drawer-foot > div { display: flex; justify-content: space-between; font-family: 'Cormorant Garamond', serif; font-size: 26px; }
 .drawer-foot p { color: #56717b; font-size: 10px; }
+.no-return-notice { font-size: 10px; color: #8b3a3a; background: #fdf3f3; border: 1px solid #f0d0d0; border-radius: 4px; padding: 7px 10px; margin: 6px 0 !important; }
 .checkout, .form-submit { width: 100%; border: 0; background: var(--wine); color: white; height: 54px; display: flex; align-items: center; justify-content: center; gap: 20px; cursor: pointer; text-transform: uppercase; font-size: 10px; letter-spacing: .12em; }
 .checkout svg, .form-submit svg { width: 17px; }
 .drawer-foot small { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; color: #5d7780; }
