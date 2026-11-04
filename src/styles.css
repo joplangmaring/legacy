@@ -607,3 +607,96 @@ footer a, footer button { display: block; border: 0; padding: 0; background: tra
     justify-content: flex-end;
   }
 }
+
+
+/* Admin Inventory Header & Bulk Delete */
+.inventory-header-wrap {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.delete-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff0ee;
+  color: #c93b2b;
+  border: 1px solid #f2c7c4;
+  padding: 8px 14px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.delete-all-btn:hover:not(:disabled) {
+  background: #c93b2b;
+  color: white;
+  border-color: #c93b2b;
+}
+
+.delete-all-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Enhanced Email Verification Sent Card */
+.auth-success-card {
+  text-align: center;
+  padding: 18px 12px 10px;
+  animation: toast-in 0.3s ease both;
+}
+
+.auth-success-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #d8f1e7;
+  color: var(--wine);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 16px;
+}
+
+.auth-success-card h3 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 30px;
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+
+.auth-success-card p {
+  color: #496878;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 14px;
+}
+
+.auth-success-note {
+  background: #f1f7f5;
+  border: 1px solid #d3e8e1;
+  padding: 12px;
+  border-radius: 4px;
+  font-size: 13px !important;
+  color: var(--wine-deep) !important;
+}
+
+.auth-resend-btn {
+  margin-top: 14px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--wine);
+  color: var(--wine);
+  padding: 4px 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  cursor: pointer;
+}

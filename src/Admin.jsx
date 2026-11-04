@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Check,
   LoaderCircle,
+  Mail,
   Package,
   Trash2,
   Upload,
@@ -14,7 +16,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabase'
 function BrandMark({ showTagline = true, subtitle = 'Sarees of distinction' }) {
   return (
     <span className="brand-mark">
-      <img src="/brand/legacy-fashion-logo-192.png" alt="" aria-hidden="true" />
+      <img src="/brand/legacy-fashion-logo-192.png" alt="Legacy Fashion" />
       <span className="brand-copy">
         <strong>Legacy Fashion</strong>
         {showTagline && <small>{subtitle}</small>}
@@ -31,6 +33,7 @@ export default function Admin() {
   const [authLoading, setAuthLoading] = useState(true)
   const [email, setEmail] = useState('')
   const [authMsg, setAuthMsg] = useState('')
+  const [authSuccess, setAuthSuccess] = useState(false)
   const [authBusy, setAuthBusy] = useState(false)
 
   // Products state
@@ -56,24 +59,50 @@ export default function Admin() {
   // Toast auto-clear
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(''), 3000)
+    const timer = setTimeout(() => setToast(''), 3500)
     return () => clearTimeout(timer)
   }, [toast])
 
-  // Auth session listener
+  // Auth session listener + PKCE Code exchange
   useEffect(() => {
     if (!supabase) {
       setAuthLoading(false)
       return
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setAuthLoading(false)
-    })
+    // 1. Check if returning from email link with PKCE auth code in URL
+    const searchParams = new URLSearchParams(window.location.search)
+    const code = searchParams.get('code')
+    if (code) {
+      supabase.auth.exchangeCodeForSession(code).then(({ data, error }) => {
+        if (data?.session) {
+          setSession(data.session)
+          localStorage.removeItem('admin_auth_in_progress')
+          window.history.replaceState(null, '', '/admin')
+        }
+        setAuthLoading(false)
+      })
+    } else {
+      // 2. Check existing session
+      supabase.auth.getSession().then(({ data }) => {
+        if (data?.session) {
+          setSession(data.session)
+          localStorage.removeItem('admin_auth_in_progress')
+        }
+        setAuthLoading(false)
+      })
+    }
 
+    // 3. Listen to auth state changes (detects hash token #access_token=... from magic links)
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession)
+      if (nextSession) {
+        setSession(nextSession)
+        localStorage.removeItem('admin_auth_in_progress')
+        setAuthLoading(false)
+        if (window.location.hash || window.location.search) {
+          window.history.replaceState(null, '', '/admin')
+        }
+      }
     })
 
     return () => listener.subscription.unsubscribe()
@@ -108,24 +137,46 @@ export default function Admin() {
     }
   }
 
-  // Handle Sign In with OTP Magic Link
+  // Handle Sign In with OTP Magic Link - ALWAYS redirects to https://legacyfashion.online/admin
   async function handleSignIn(e) {
     e.preventDefault()
     setAuthBusy(true)
     setAuthMsg('')
+    setAuthSuccess(false)
+
+    // Mark that admin login is initiated
+    localStorage.setItem('admin_auth_in_progress', 'true')
+
+    // Always prefer the production domain /admin if on production, or localhost /admin in dev
+    const targetRedirectUrl = window.location.origin.includes('localhost')
+      ? `${window.location.origin}/admin`
+      : 'https://legacyfashion.online/admin'
+
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: window.location.href },
+      options: {
+        emailRedirectTo: targetRedirectUrl,
+      },
     })
-    setAuthMsg(error ? error.message : 'Secure sign-in link has been sent to your email.')
+
+    if (error) {
+      setAuthMsg(error.message)
+      setAuthSuccess(false)
+    } else {
+      setAuthSuccess(true)
+      setAuthMsg(`Verification link sent! Check your inbox for ${email}.`)
+    }
     setAuthBusy(false)
   }
 
   // Handle Sign Out
   async function handleSignOut() {
     await supabase.auth.signOut()
+    localStorage.removeItem('admin_auth_in_progress')
     setSession(null)
     setProducts([])
+    setAuthSuccess(false)
+    setAuthMsg('')
   }
 
   // Handle Upload and Create Product
@@ -197,7 +248,7 @@ export default function Admin() {
     }
   }
 
-  // Handle Delete Product and Image
+  // Handle Delete a Single Product and its Image
   async function handleDeleteProduct(product) {
     const confirmed = window.confirm(`Are you sure you want to delete "${product.name}"? This cannot be undone.`)
     if (!confirmed) return
@@ -224,9 +275,61 @@ export default function Admin() {
 
       // 3. Update state
       setProducts((current) => current.filter((p) => p.id !== product.id))
-      setToast(`"${product.name}" was deleted.`)
+      setToast(`"${product.name}" and its image were deleted.`)
     } catch (err) {
       setToast(`Error deleting: ${err.message}`)
+    } finally {
+      setActionBusy(false)
+    }
+  }
+
+  // Handle Delete ALL Products and ALL Images
+  async function handleDeleteAllProducts() {
+    if (products.length === 0) return
+
+    const confirmed = window.confirm(
+      `⚠️ PERMANENT ACTION:\n\nAre you sure you want to DELETE ALL ${products.length} products and their uploaded images from storage?\n\nThis cannot be undone.`
+    )
+    if (!confirmed) return
+
+    try {
+      setActionBusy(true)
+
+      // 1. Extract all image paths from storage
+      const imagePaths = []
+      for (const item of products) {
+        if (item.image_url?.includes('/saree-images/')) {
+          const parts = item.image_url.split('/saree-images/')
+          if (parts.length > 1) {
+            imagePaths.push(decodeURIComponent(parts[1]))
+          }
+        }
+      }
+
+      // 2. Delete all images from Supabase Storage in batch
+      if (imagePaths.length > 0) {
+        const { error: storageError } = await supabase.storage
+          .from('saree-images')
+          .remove(imagePaths)
+        if (storageError) {
+          console.error('Storage deletion warning:', storageError)
+        }
+      }
+
+      // 3. Delete all products from Supabase Database
+      const idsToDelete = products.map((p) => p.id)
+      const { error: deleteError } = await supabase
+        .from('products')
+        .delete()
+        .in('id', idsToDelete)
+
+      if (deleteError) throw deleteError
+
+      // 4. Clear local state
+      setProducts([])
+      setToast('All products and images were permanently deleted.')
+    } catch (err) {
+      setToast(`Error deleting all: ${err.message}`)
     } finally {
       setActionBusy(false)
     }
@@ -283,24 +386,65 @@ export default function Admin() {
             </div>
             <span className="eyebrow"><span></span> Portal Access</span>
             <h2>Sign in to Admin</h2>
-            <p>Enter your approved seller email. We will email you a secure, passwordless sign-in link.</p>
-            <form onSubmit={handleSignIn} className="auth-form">
-              <label>
-                Email address
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@legacyfashion.com"
-                  required
-                />
-              </label>
-              <button type="submit" className="primary-cta" disabled={authBusy} style={{ width: '100%', justifyContent: 'center' }}>
-                {authBusy ? <LoaderCircle className="spin-icon" size={18} /> : 'Send Magic Link'}
-                {!authBusy && <ArrowRight size={16} />}
-              </button>
-              {authMsg && <p className="form-message">{authMsg}</p>}
-            </form>
+            <p>Enter your approved seller email. You will receive a direct sign-in link returning you to <code>https://legacyfashion.online/admin</code>.</p>
+
+            {authSuccess ? (
+              <div className="auth-success-card">
+                <div className="auth-success-icon">
+                  <Check size={24} />
+                </div>
+                <h3>Check your inbox</h3>
+                <p>
+                  We emailed a secure verification link to <strong>{email}</strong>.
+                </p>
+                <p className="auth-success-note">
+                  Click the link inside that email. It will immediately open your admin dashboard where you can upload and delete items.
+                </p>
+                <button
+                  type="button"
+                  className="auth-resend-btn"
+                  onClick={() => {
+                    setAuthSuccess(false)
+                    setAuthMsg('')
+                  }}
+                >
+                  Use a different email
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSignIn} className="auth-form">
+                <label>
+                  Email address
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="admin@legacyfashion.online"
+                    required
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="primary-cta"
+                  disabled={authBusy}
+                  style={{ width: '100%', justifyContent: 'center' }}
+                >
+                  {authBusy ? (
+                    <>
+                      <LoaderCircle className="spin-icon" size={18} />
+                      <span>Sending verification link…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mail size={16} />
+                      <span>Send Verification Link</span>
+                      <ArrowRight size={16} />
+                    </>
+                  )}
+                </button>
+                {authMsg && <p className="form-message error">{authMsg}</p>}
+              </form>
+            )}
           </div>
         ) : (
           /* Admin Dashboard: Form + Inventory */
@@ -455,11 +599,26 @@ export default function Admin() {
               </form>
             </section>
 
-            {/* Right Column: Inventory & Delete */}
+            {/* Right Column: Inventory & Delete All / Individual Delete */}
             <section className="admin-card inventory-section">
-              <div className="section-title-wrap">
-                <span className="eyebrow"><span></span> Live Catalog</span>
-                <h2>Manage Products ({products.length})</h2>
+              <div className="section-title-wrap inventory-header-wrap">
+                <div>
+                  <span className="eyebrow"><span></span> Live Catalog</span>
+                  <h2>Manage Products ({products.length})</h2>
+                </div>
+
+                {products.length > 0 && (
+                  <button
+                    type="button"
+                    className="delete-all-btn"
+                    disabled={actionBusy}
+                    onClick={handleDeleteAllProducts}
+                    title="Permanently delete all items and images"
+                  >
+                    <Trash2 size={15} />
+                    <span>Delete All Items</span>
+                  </button>
+                )}
               </div>
 
               {fetching ? (
@@ -470,7 +629,7 @@ export default function Admin() {
               ) : products.length === 0 ? (
                 <div className="empty-inventory">
                   <Package size={36} />
-                  <p>No products uploaded yet. Use the form on the left to add your first saree.</p>
+                  <p>No products in the catalog yet. Use the form on the left to upload your first saree.</p>
                 </div>
               ) : (
                 <div className="admin-product-table">
@@ -492,7 +651,7 @@ export default function Admin() {
                         <button
                           type="button"
                           className="delete-button"
-                          title="Delete saree"
+                          title="Delete this saree"
                           disabled={actionBusy}
                           onClick={() => handleDeleteProduct(item)}
                         >
