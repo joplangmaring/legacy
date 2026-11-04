@@ -5,12 +5,23 @@ import {
   Check,
   LoaderCircle,
   Package,
-  Sparkles,
   Trash2,
   Upload,
   X,
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+
+function BrandMark({ showTagline = true, subtitle = 'Sarees of distinction' }) {
+  return (
+    <span className="brand-mark">
+      <img src="/brand/legacy-fashion-logo-192.png" alt="" aria-hidden="true" />
+      <span className="brand-copy">
+        <strong>Legacy Fashion</strong>
+        {showTagline && <small>{subtitle}</small>}
+      </span>
+    </span>
+  )
+}
 
 const categories = ['Kanjivaram', 'Handloom', 'Chanderi', 'Tissue']
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
@@ -230,13 +241,7 @@ export default function Admin() {
             <ArrowLeft size={16} />
             <span>Storefront</span>
           </a>
-          <div className="brand-mark">
-            <img src="/brand/legacy-fashion-logo-192.png" alt="" aria-hidden="true" />
-            <div className="brand-copy">
-              <strong>Legacy Fashion</strong>
-              <small>Admin & Seller Portal</small>
-            </div>
-          </div>
+          <BrandMark subtitle="Admin & Seller Portal" />
         </div>
 
         {session && (
@@ -252,8 +257,14 @@ export default function Admin() {
       {/* Main Admin Content */}
       <main className="admin-container">
         {!isSupabaseConfigured ? (
-          <div className="admin-card setup-card">
-            <Sparkles className="icon-sparkle" />
+          <div className="admin-card setup-card" style={{ textAlign: 'center', maxWidth: 580, margin: '40px auto' }}>
+            <div style={{ display: 'inline-flex', justifyContent: 'center', marginBottom: 18 }}>
+              <img
+                src="/brand/legacy-fashion-logo-192.png"
+                alt="Legacy Fashion"
+                style={{ width: 64, height: 64, objectFit: 'contain' }}
+              />
+            </div>
             <h2>Supabase Not Configured</h2>
             <p>
               Please provide <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> in your environment file to connect the admin dashboard.
@@ -267,6 +278,9 @@ export default function Admin() {
         ) : !session ? (
           /* Sign-in Screen */
           <div className="admin-login-card">
+            <div style={{ marginBottom: 20 }}>
+              <BrandMark subtitle="Admin & Seller Portal" />
+            </div>
             <span className="eyebrow"><span></span> Portal Access</span>
             <h2>Sign in to Admin</h2>
             <p>Enter your approved seller email. We will email you a secure, passwordless sign-in link.</p>

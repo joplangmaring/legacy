@@ -12,7 +12,6 @@ import {
   Plus,
   Search,
   ShoppingBag,
-  Sparkles,
   Trash2,
   Upload,
   UserRound,
@@ -341,7 +340,7 @@ function SellerStudio({ open, onClose, onPublished }) {
         <p className="eyebrow"><span /> Seller studio</p>
         <h2>{session ? 'Add a new saree.' : 'Publish your collection.'}</h2>
         {!isSupabaseConfigured ? (
-          <div className="setup-note"><Sparkles /><h3>Supabase setup required</h3><p>Add the project URL and publishable key to enable secure seller sign-in, image storage, and publishing.</p></div>
+          <div className="setup-note"><img src="/brand/legacy-fashion-logo-192.png" alt="" style={{ width: 28, height: 28, objectFit: 'contain' }} /><h3>Supabase setup required</h3><p>Add the project URL and publishable key to enable secure seller sign-in, image storage, and publishing.</p></div>
         ) : !session ? (
           <form onSubmit={signIn} className="auth-form"><p>Enter your approved seller email. We’ll send you a password-free sign-in link.</p><label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required /></label><button className="form-submit" disabled={busy}>{busy ? <LoaderCircle /> : 'Send secure link'} <ArrowRight /></button>{message && <p className="form-message">{message}</p>}</form>
         ) : (
