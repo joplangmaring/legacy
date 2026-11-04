@@ -4,7 +4,11 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  Eye,
+  EyeOff,
+  KeyRound,
   LoaderCircle,
+  Lock,
   Mail,
   Package,
   Trash2,
@@ -31,7 +35,12 @@ const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR
 export default function Admin() {
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
+
+  // Auth form states
+  const [authMode, setAuthMode] = useState('password') // 'password' | 'signup' | 'magic'
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [authMsg, setAuthMsg] = useState('')
   const [authSuccess, setAuthSuccess] = useState(false)
   const [authBusy, setAuthBusy] = useState(false)
@@ -93,7 +102,7 @@ export default function Admin() {
       })
     }
 
-    // 3. Listen to auth state changes (detects hash token #access_token=... from magic links)
+    // 3. Listen to auth state changes
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (nextSession) {
         setSession(nextSession)
@@ -137,26 +146,65 @@ export default function Admin() {
     }
   }
 
-  // Handle Sign In with OTP Magic Link - ALWAYS redirects to https://legacyfashion.online/admin
-  async function handleSignIn(e) {
+  // 1. Password Sign-in (Instant, NO email limits!)
+  async function handlePasswordSignIn(e) {
+    e.preventDefault()
+    setAuthBusy(true)
+    setAuthMsg('')
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    })
+
+    if (error) {
+      setAuthMsg(error.message)
+    } else if (data?.session) {
+      setSession(data.session)
+      setPassword('')
+    }
+    setAuthBusy(false)
+  }
+
+  // 2. Password Sign-up (Create new admin user)
+  async function handlePasswordSignUp(e) {
+    e.preventDefault()
+    setAuthBusy(true)
+    setAuthMsg('')
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+    })
+
+    if (error) {
+      setAuthMsg(error.message)
+    } else if (data?.session) {
+      setSession(data.session)
+      setPassword('')
+    } else {
+      setAuthMsg('Admin account registered! You can now sign in with your password.')
+      setAuthMode('password')
+    }
+    setAuthBusy(false)
+  }
+
+  // 3. Magic Link Sign-in (Fallback)
+  async function handleMagicSignIn(e) {
     e.preventDefault()
     setAuthBusy(true)
     setAuthMsg('')
     setAuthSuccess(false)
 
-    // Mark that admin login is initiated
     localStorage.setItem('admin_auth_in_progress', 'true')
 
-    // Always prefer the production domain /admin if on production, or localhost /admin in dev
     const targetRedirectUrl = window.location.origin.includes('localhost')
       ? `${window.location.origin}/admin`
       : 'https://legacyfashion.online/admin'
 
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: {
-        emailRedirectTo: targetRedirectUrl,
-      },
+      options: { emailRedirectTo: targetRedirectUrl },
     })
 
     if (error) {
@@ -177,6 +225,7 @@ export default function Admin() {
     setProducts([])
     setAuthSuccess(false)
     setAuthMsg('')
+    setPassword('')
   }
 
   // Handle Upload and Create Product
@@ -386,33 +435,35 @@ export default function Admin() {
             </div>
             <span className="eyebrow"><span></span> Portal Access</span>
             <h2>Sign in to Admin</h2>
-            <p>Enter your approved seller email. You will receive a direct sign-in link returning you to <code>https://legacyfashion.online/admin</code>.</p>
 
-            {authSuccess ? (
-              <div className="auth-success-card">
-                <div className="auth-success-icon">
-                  <Check size={24} />
-                </div>
-                <h3>Check your inbox</h3>
-                <p>
-                  We emailed a secure verification link to <strong>{email}</strong>.
-                </p>
-                <p className="auth-success-note">
-                  Click the link inside that email. It will immediately open your admin dashboard where you can upload and delete items.
-                </p>
-                <button
-                  type="button"
-                  className="auth-resend-btn"
-                  onClick={() => {
-                    setAuthSuccess(false)
-                    setAuthMsg('')
-                  }}
-                >
-                  Use a different email
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSignIn} className="auth-form">
+            {/* Auth Mode Tabs */}
+            <div className="auth-tab-row">
+              <button
+                type="button"
+                className={`auth-tab-btn ${authMode === 'password' || authMode === 'signup' ? 'active' : ''}`}
+                onClick={() => {
+                  setAuthMode('password')
+                  setAuthMsg('')
+                }}
+              >
+                Password Login
+              </button>
+              <button
+                type="button"
+                className={`auth-tab-btn ${authMode === 'magic' ? 'active' : ''}`}
+                onClick={() => {
+                  setAuthMode('magic')
+                  setAuthMsg('')
+                  setAuthSuccess(false)
+                }}
+              >
+                Magic Link
+              </button>
+            </div>
+
+            {/* Mode 1: Password Sign In */}
+            {authMode === 'password' && (
+              <form onSubmit={handlePasswordSignIn} className="auth-form">
                 <label>
                   Email address
                   <input
@@ -423,6 +474,26 @@ export default function Admin() {
                     required
                   />
                 </label>
+                <label>
+                  Password
+                  <div className="password-input-wrap">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••••••"
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle-btn"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </label>
                 <button
                   type="submit"
                   className="primary-cta"
@@ -432,18 +503,157 @@ export default function Admin() {
                   {authBusy ? (
                     <>
                       <LoaderCircle className="spin-icon" size={18} />
-                      <span>Sending verification link…</span>
+                      <span>Signing in…</span>
                     </>
                   ) : (
                     <>
-                      <Mail size={16} />
-                      <span>Send Verification Link</span>
+                      <Lock size={15} />
+                      <span>Sign In with Password</span>
                       <ArrowRight size={16} />
                     </>
                   )}
                 </button>
                 {authMsg && <p className="form-message error">{authMsg}</p>}
+
+                <div className="auth-mode-switch">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('signup')
+                      setAuthMsg('')
+                    }}
+                  >
+                    Need an admin account? Register here
+                  </button>
+                </div>
               </form>
+            )}
+
+            {/* Mode 2: Password Sign Up */}
+            {authMode === 'signup' && (
+              <form onSubmit={handlePasswordSignUp} className="auth-form">
+                <label>
+                  Admin Email
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="admin@legacyfashion.online"
+                    required
+                  />
+                </label>
+                <label>
+                  Set Password
+                  <div className="password-input-wrap">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Choose a strong password"
+                      minLength={6}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle-btn"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </label>
+                <button
+                  type="submit"
+                  className="primary-cta"
+                  disabled={authBusy}
+                  style={{ width: '100%', justifyContent: 'center' }}
+                >
+                  {authBusy ? (
+                    <>
+                      <LoaderCircle className="spin-icon" size={18} />
+                      <span>Creating account…</span>
+                    </>
+                  ) : (
+                    <>
+                      <KeyRound size={15} />
+                      <span>Create Admin Account</span>
+                      <ArrowRight size={16} />
+                    </>
+                  )}
+                </button>
+                {authMsg && <p className="form-message error">{authMsg}</p>}
+
+                <div className="auth-mode-switch">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('password')
+                      setAuthMsg('')
+                    }}
+                  >
+                    Already have an account? Sign In
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Mode 3: Magic Link OTP */}
+            {authMode === 'magic' && (
+              authSuccess ? (
+                <div className="auth-success-card">
+                  <div className="auth-success-icon">
+                    <Check size={24} />
+                  </div>
+                  <h3>Check your inbox</h3>
+                  <p>
+                    We emailed a verification link to <strong>{email}</strong>.
+                  </p>
+                  <button
+                    type="button"
+                    className="auth-resend-btn"
+                    onClick={() => {
+                      setAuthSuccess(false)
+                      setAuthMsg('')
+                    }}
+                  >
+                    Send another email
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleMagicSignIn} className="auth-form">
+                  <label>
+                    Email address
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="admin@legacyfashion.online"
+                      required
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="primary-cta"
+                    disabled={authBusy}
+                    style={{ width: '100%', justifyContent: 'center' }}
+                  >
+                    {authBusy ? (
+                      <>
+                        <LoaderCircle className="spin-icon" size={18} />
+                        <span>Sending link…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Mail size={16} />
+                        <span>Send Magic Link</span>
+                        <ArrowRight size={16} />
+                      </>
+                    )}
+                  </button>
+                  {authMsg && <p className="form-message error">{authMsg}</p>}
+                </form>
+              )
             )}
           </div>
         ) : (
