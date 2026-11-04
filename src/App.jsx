@@ -103,7 +103,6 @@ function App() {
   const [query, setQuery] = useState('')
   const [cart, setCart] = useState(() => JSON.parse(localStorage.getItem('legacy-cart') || '[]'))
   const [cartOpen, setCartOpen] = useState(false)
-  const [studioOpen, setStudioOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [toast, setToast] = useState('')
 
@@ -132,7 +131,7 @@ function App() {
     const timer = setTimeout(() => setToast(''), 2400)
     return () => clearTimeout(timer)
   }, [toast])
-  useLockBody(cartOpen || studioOpen || menuOpen)
+  useLockBody(cartOpen || menuOpen)
 
   const visibleProducts = useMemo(() => products.filter((product) => {
     const matchesCategory = category === 'All' || product.category === category
@@ -246,8 +245,7 @@ function App() {
       </footer>
 
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} cart={cart} total={total} onChange={changeQuantity} />
-      <SellerStudio open={studioOpen} onClose={() => setStudioOpen(false)} onPublished={(product) => { setProducts((items) => [product, ...items.filter((item) => !String(item.id).startsWith('demo-'))]); setToast('Saree published to the collection') }} />
-      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} onStudio={() => { setMenuOpen(false); setStudioOpen(true) }} />
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
       {toast && <div className="toast"><Check /> {toast}</div>}
     </div>
   )
@@ -361,7 +359,19 @@ function SellerStudio({ open, onClose, onPublished }) {
 }
 
 function MobileMenu({ open, onClose }) {
-  return <div className={`mobile-panel ${open ? 'open' : ''}`}><div className="mobile-panel-head"><BrandMark showTagline={false} /><button className="icon-button" onClick={onClose}><X /></button></div><a href="#collection" onClick={onClose}>New arrivals <ChevronRight /></a><a href="#collection" onClick={onClose}>Silk sarees <ChevronRight /></a><a href="#story" onClick={onClose}>Our story <ChevronRight /></a><a href="/admin">Admin Studio <ChevronRight /></a><p>Sarees that outlive the moment.</p></div>
+  return (
+    <div className={`mobile-panel ${open ? 'open' : ''}`}>
+      <div className="mobile-panel-head">
+        <BrandMark showTagline={false} />
+        <button className="icon-button" onClick={onClose}><X /></button>
+      </div>
+      <a href="#collection" onClick={onClose}>New arrivals <ChevronRight /></a>
+      <a href="#collection" onClick={onClose}>Silk sarees <ChevronRight /></a>
+      <a href="#story" onClick={onClose}>Our story <ChevronRight /></a>
+      <a href="/admin">Admin Studio <ChevronRight /></a>
+      <p>Sarees that outlive the moment.</p>
+    </div>
+  )
 }
 
 export default App

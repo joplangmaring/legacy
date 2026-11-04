@@ -463,25 +463,32 @@ export default function Admin() {
 
             {/* Mode 1: Password Sign In */}
             {authMode === 'password' && (
-              <form onSubmit={handlePasswordSignIn} className="auth-form">
-                <label>
-                  Email address
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@legacyfashion.online"
-                    required
-                  />
-                </label>
-                <label>
-                  Password
-                  <div className="password-input-wrap">
+              <form onSubmit={handlePasswordSignIn} className="admin-auth-form">
+                <div className="auth-field-group">
+                  <label htmlFor="admin-email">Email Address</label>
+                  <div className="input-with-icon">
+                    <Mail size={16} className="field-icon" />
                     <input
+                      id="admin-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="admin@legacyfashion.online"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="auth-field-group">
+                  <label htmlFor="admin-password">Password</label>
+                  <div className="input-with-icon">
+                    <Lock size={16} className="field-icon" />
+                    <input
+                      id="admin-password"
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••••••"
+                      placeholder="Enter your password"
                       required
                     />
                     <button
@@ -493,12 +500,12 @@ export default function Admin() {
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
-                </label>
+                </div>
+
                 <button
                   type="submit"
-                  className="primary-cta"
+                  className="auth-submit-btn"
                   disabled={authBusy}
-                  style={{ width: '100%', justifyContent: 'center' }}
                 >
                   {authBusy ? (
                     <>
@@ -531,25 +538,32 @@ export default function Admin() {
 
             {/* Mode 2: Password Sign Up */}
             {authMode === 'signup' && (
-              <form onSubmit={handlePasswordSignUp} className="auth-form">
-                <label>
-                  Admin Email
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@legacyfashion.online"
-                    required
-                  />
-                </label>
-                <label>
-                  Set Password
-                  <div className="password-input-wrap">
+              <form onSubmit={handlePasswordSignUp} className="admin-auth-form">
+                <div className="auth-field-group">
+                  <label htmlFor="signup-email">Admin Email</label>
+                  <div className="input-with-icon">
+                    <Mail size={16} className="field-icon" />
                     <input
+                      id="signup-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="admin@legacyfashion.online"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="auth-field-group">
+                  <label htmlFor="signup-password">Create Password</label>
+                  <div className="input-with-icon">
+                    <KeyRound size={16} className="field-icon" />
+                    <input
+                      id="signup-password"
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Choose a strong password"
+                      placeholder="Choose a strong password (min 6 chars)"
                       minLength={6}
                       required
                     />
@@ -562,12 +576,12 @@ export default function Admin() {
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
-                </label>
+                </div>
+
                 <button
                   type="submit"
-                  className="primary-cta"
+                  className="auth-submit-btn"
                   disabled={authBusy}
-                  style={{ width: '100%', justifyContent: 'center' }}
                 >
                   {authBusy ? (
                     <>
@@ -621,22 +635,26 @@ export default function Admin() {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleMagicSignIn} className="auth-form">
-                  <label>
-                    Email address
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="admin@legacyfashion.online"
-                      required
-                    />
-                  </label>
+                <form onSubmit={handleMagicSignIn} className="admin-auth-form">
+                  <div className="auth-field-group">
+                    <label htmlFor="magic-email">Email Address</label>
+                    <div className="input-with-icon">
+                      <Mail size={16} className="field-icon" />
+                      <input
+                        id="magic-email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="admin@legacyfashion.online"
+                        required
+                      />
+                    </div>
+                  </div>
+
                   <button
                     type="submit"
-                    className="primary-cta"
+                    className="auth-submit-btn"
                     disabled={authBusy}
-                    style={{ width: '100%', justifyContent: 'center' }}
                   >
                     {authBusy ? (
                       <>
