@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
+  ArrowUpDown,
   Check,
   ChevronRight,
   Heart,
@@ -8,10 +9,14 @@ import {
   LoaderCircle,
   LockKeyhole,
   Menu,
+  MessageCircle,
   Minus,
+  Package,
   Plus,
   Search,
   ShoppingBag,
+  SlidersHorizontal,
+  Sparkles,
   Trash2,
   Upload,
   UserRound,
@@ -75,6 +80,13 @@ const DEMO_PRODUCTS = [
 ]
 
 const categories = ['All', 'Kanjivaram', 'Handloom', 'Chanderi', 'Tissue']
+const priceFilters = [
+  { id: 'all', label: 'All Prices' },
+  { id: 'under8k', label: 'Under ₹8,000' },
+  { id: '8k-12k', label: '₹8,000 – ₹12,000' },
+  { id: 'above12k', label: 'Above ₹12,000' },
+]
+const WHATSAPP_NUMBER = '918015019220'
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
 function BrandMark({ showTagline = true }) {
@@ -100,9 +112,14 @@ function App() {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [category, setCategory] = useState('All')
+  const [priceFilter, setPriceFilter] = useState('all')
+  const [sortBy, setSortBy] = useState('featured')
   const [query, setQuery] = useState('')
   const [cart, setCart] = useState(() => JSON.parse(localStorage.getItem('legacy-cart') || '[]'))
+  const [wishlist, setWishlist] = useState(() => JSON.parse(localStorage.getItem('legacy-wishlist') || '[]'))
   const [cartOpen, setCartOpen] = useState(false)
+  const [wishlistOpen, setWishlistOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [toast, setToast] = useState('')
 
@@ -126,18 +143,35 @@ function App() {
   }, [])
 
   useEffect(() => localStorage.setItem('legacy-cart', JSON.stringify(cart)), [cart])
+  useEffect(() => localStorage.setItem('legacy-wishlist', JSON.stringify(wishlist)), [wishlist])
   useEffect(() => {
     if (!toast) return
     const timer = setTimeout(() => setToast(''), 2400)
     return () => clearTimeout(timer)
   }, [toast])
-  useLockBody(cartOpen || menuOpen)
+  useLockBody(cartOpen || wishlistOpen || searchOpen || menuOpen)
 
-  const visibleProducts = useMemo(() => products.filter((product) => {
-    const matchesCategory = category === 'All' || product.category === category
-    const haystack = `${product.name} ${product.category} ${product.colour} ${product.material}`.toLowerCase()
-    return matchesCategory && haystack.includes(query.toLowerCase())
-  }), [products, category, query])
+  const visibleProducts = useMemo(() => {
+    const filtered = products.filter((product) => {
+      const matchesCategory = category === 'All' || product.category === category
+      const haystack = `${product.name} ${product.category} ${product.colour} ${product.material}`.toLowerCase()
+      const matchesSearch = haystack.includes(query.toLowerCase())
+
+      let matchesPrice = true
+      if (priceFilter === 'under8k') matchesPrice = product.price < 8000
+      else if (priceFilter === '8k-12k') matchesPrice = product.price >= 8000 && product.price <= 12000
+      else if (priceFilter === 'above12k') matchesPrice = product.price > 12000
+
+      return matchesCategory && matchesSearch && matchesPrice
+    })
+
+    return filtered.sort((a, b) => {
+      if (sortBy === 'price-asc') return a.price - b.price
+      if (sortBy === 'price-desc') return b.price - a.price
+      if (sortBy === 'name') return a.name.localeCompare(b.name)
+      return (b.featured ? 1 : 0) - (a.featured ? 1 : 0)
+    })
+  }, [products, category, query, priceFilter, sortBy])
 
   const count = cart.reduce((sum, item) => sum + item.quantity, 0)
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
@@ -157,9 +191,33 @@ function App() {
       .filter((item) => item.quantity > 0))
   }
 
+  function toggleWishlist(product) {
+    setWishlist((current) => {
+      const exists = current.some((item) => item.id === product.id)
+      if (exists) {
+        setToast(`${product.name} removed from wishlist`)
+        return current.filter((item) => item.id !== product.id)
+      } else {
+        setToast(`❤️ ${product.name} saved to wishlist`)
+        return [...current, product]
+      }
+    })
+  }
+
+  function moveWishlistToCart(product) {
+    addToCart(product)
+    setWishlist((current) => current.filter((item) => item.id !== product.id))
+  }
+
   return (
     <div className="site-shell">
-      <div className="announcement">Complimentary shipping across India on orders above ₹5,000</div>
+      <div className="announcement">
+        <span>Complimentary shipping across India on orders above ₹5,000</span>
+        <span className="announcement-sep">·</span>
+        <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="announcement-link">
+          WhatsApp Orders: +91 80150 19220
+        </a>
+      </div>
       <header className="header">
         <button className="icon-button mobile-menu" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Menu /></button>
         <a className="wordmark" href="#top" aria-label="Legacy Fashion home"><BrandMark /></a>
@@ -169,8 +227,15 @@ function App() {
           <a href="#story">Our story</a>
         </nav>
         <div className="header-actions">
-          <button className="icon-button search-toggle" aria-label="Search collection" onClick={() => document.querySelector('#collection-search')?.focus()}><Search /></button>
-          <a href="/admin" className="studio-link"><UserRound /> Admin Studio</a>
+          <button className="icon-button search-toggle" aria-label="Search collection" onClick={() => setSearchOpen(true)}><Search /></button>
+          <button
+            className="icon-button wishlist-toggle-btn"
+            onClick={() => setWishlistOpen(true)}
+            aria-label={`Open wishlist with ${wishlist.length} saved items`}
+          >
+            <Heart size={19} fill={wishlist.length ? 'var(--wine)' : 'none'} color={wishlist.length ? 'var(--wine)' : 'currentColor'} />
+            {wishlist.length > 0 && <span className="action-badge">{wishlist.length}</span>}
+          </button>
           <button className="cart-button" onClick={() => setCartOpen(true)} aria-label={`Open cart with ${count} items`}>
             <ShoppingBag /> <span>Bag</span><b>{count}</b>
           </button>
@@ -183,7 +248,17 @@ function App() {
             <p className="eyebrow"><span /> The festive edit · 2026</p>
             <h1>Woven to become <em>your story.</em></h1>
             <p className="hero-lede">Thoughtfully selected sarees where centuries-old craft meets a distinctly modern point of view.</p>
-            <a className="primary-cta" href="#collection">Explore the collection <ArrowRight /></a>
+            <div className="hero-cta-group">
+              <a className="primary-cta" href="#collection">Explore the collection <ArrowRight /></a>
+              <a
+                className="secondary-cta"
+                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hello! I would like to inquire about your saree collections.')}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle size={16} /> WhatsApp Inquiry
+              </a>
+            </div>
             <div className="hero-notes">
               <span><Check /> Authenticated weaves</span>
               <span><Check /> Authentic handpicked weaves</span>
@@ -214,58 +289,355 @@ function App() {
         </section>
 
         <section className="collection" id="collection">
-          <div className="section-heading">
-            <div><p className="eyebrow"><span /> The collection</p><h2>Find your forever piece.</h2></div>
-            <div className="search-box"><Search /><input id="collection-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sarees" aria-label="Search sarees" /></div>
+          <div className="collection-top-bar">
+            <div>
+              <p className="eyebrow"><span /> Handcrafted Weaves</p>
+              <h2>The Collection</h2>
+            </div>
+            <div className="collection-actions-bar">
+              <button
+                className="collection-search-trigger"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Open search"
+              >
+                <Search size={15} />
+                <span>Search sarees…</span>
+              </button>
+              <div className="sort-inline-wrap">
+                <ArrowUpDown size={13} className="sort-icon" />
+                <select
+                  id="sort-select"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  aria-label="Sort products"
+                >
+                  <option value="featured">Featured</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                  <option value="name">Name: A to Z</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <div className="filters" role="group" aria-label="Filter by category">
-            {categories.map((item) => <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}</button>)}
+
+          {/* Clean, compact category pills */}
+          <div className="filters-compact" role="group" aria-label="Filter by category">
+            {categories.map((item) => (
+              <button
+                key={item}
+                className={category === item ? 'active' : ''}
+                onClick={() => setCategory(item)}
+              >
+                {item}
+              </button>
+            ))}
           </div>
-          {loading ? <div className="loading"><LoaderCircle /> Curating the collection…</div> : (
-            <div className="product-grid">
-              {visibleProducts.map((product, index) => <ProductCard key={product.id} product={product} index={index} onAdd={addToCart} />)}
+
+          {category !== 'All' && (
+            <div className="results-count-bar-compact">
+              <span>Showing {visibleProducts.length} {visibleProducts.length === 1 ? 'saree' : 'sarees'} in <strong>{category}</strong></span>
+              <button className="clear-filters-btn" onClick={() => setCategory('All')}>View All</button>
             </div>
           )}
-          {!loading && !visibleProducts.length && <div className="empty-state"><Sparkles /><h3>No sarees found</h3><p>Try a different colour, weave, or category.</p></div>}
+
+          {loading ? (
+            <div className="loading"><LoaderCircle /> Curating the collection…</div>
+          ) : (
+            <div className="product-grid">
+              {visibleProducts.map((product, index) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  index={index}
+                  onAdd={addToCart}
+                  onToggleWishlist={toggleWishlist}
+                  isWishlisted={wishlist.some((w) => w.id === product.id)}
+                />
+              ))}
+            </div>
+          )}
+          {!loading && !visibleProducts.length && (
+            <div className="empty-state">
+              <Sparkles />
+              <h3>No sarees found</h3>
+              <p>Try clearing filters or searching for a different colour, weave, or fabric.</p>
+              <button
+                className="explore-btn"
+                onClick={() => {
+                  setCategory('All')
+                  setPriceFilter('all')
+                  setQuery('')
+                }}
+              >
+                View all sarees
+              </button>
+            </div>
+          )}
         </section>
 
         <section className="service-strip">
           <div><span>01</span><h3>Curated with intent</h3><p>A concise edit chosen for craft, drape, and longevity.</p></div>
-          <div><span>02</span><h3>Here for the details</h3><p>Questions about colour or blouse pairing? We’ll help.</p></div>
+          <div><span>02</span><h3>WhatsApp Assistance</h3><p>Questions about colour or blouse pairing? Message us directly.</p></div>
           <div><span>03</span><h3>Delivered with care</h3><p>Beautifully packed and shipped safely across India.</p></div>
         </section>
       </main>
 
       <footer>
-        <div className="footer-brand"><BrandMark /><p>Sarees that outlive the moment.</p></div>
-        <div><h4>Shop</h4><a href="#collection">New arrivals</a><a href="#collection">All sarees</a><a href="#collection">Festive edit</a></div>
-        <div><h4>Care</h4><a href="#story">Our story</a><a href="mailto:hello@legacyfashion.in">Contact</a><a href="/admin">Admin Studio</a></div>
-        <div className="social"><h4>Follow the drape</h4><a href="https://instagram.com" target="_blank" rel="noreferrer"><Instagram /> Instagram</a></div>
-        <p className="copyright">© {new Date().getFullYear()} Legacy Fashion. Crafted with care in India.</p>
+        <div className="footer-brand">
+          <BrandMark />
+          <p>Sarees that outlive the moment.</p>
+        </div>
+        <div>
+          <h4>Shop</h4>
+          <a href="#collection">New arrivals</a>
+          <a href="#collection">All sarees</a>
+          <a href="#collection">Festive edit</a>
+        </div>
+        <div>
+          <h4>Care & Info</h4>
+          <a href="#story">Our story</a>
+          <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer">WhatsApp Support</a>
+        </div>
+        <div className="social">
+          <h4>Follow the drape</h4>
+          <a href="https://instagram.com" target="_blank" rel="noreferrer"><Instagram /> Instagram</a>
+          <p className="footer-whatsapp-note">Support: +91 80150 19220</p>
+        </div>
+        <p className="copyright">© {new Date().getFullYear()} Legacy Fashion. Crafted with care in India. All sales final.</p>
       </footer>
 
+      {/* Floating WhatsApp Quick Action Button for Mobile & Desktop */}
+      <a
+        href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hello Legacy Fashion! I have an inquiry about your saree collection.')}`}
+        target="_blank"
+        rel="noreferrer"
+        className="floating-whatsapp-btn"
+        aria-label="Chat with us on WhatsApp"
+      >
+        <MessageCircle size={22} />
+        <span className="floating-whatsapp-text">Chat with Us</span>
+      </a>
+
+      <SearchDrawer
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        products={products}
+        onAdd={addToCart}
+        onToggleWishlist={toggleWishlist}
+        wishlist={wishlist}
+      />
+      <WishlistDrawer
+        open={wishlistOpen}
+        onClose={() => setWishlistOpen(false)}
+        wishlist={wishlist}
+        onMoveToCart={moveWishlistToCart}
+        onRemove={toggleWishlist}
+      />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} cart={cart} total={total} onChange={changeQuantity} />
-      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <MobileMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onOpenSearch={() => setSearchOpen(true)}
+        onOpenWishlist={() => setWishlistOpen(true)}
+        wishlistCount={wishlist.length}
+      />
       {toast && <div className="toast"><Check /> {toast}</div>}
     </div>
   )
 }
 
-function ProductCard({ product, index, onAdd }) {
+function ProductCard({ product, index, onAdd, onToggleWishlist, isWishlisted }) {
   return (
     <article className={`product-card card-${index % 4}`}>
       <div className="product-image">
-        <img src={product.image_url || '/hero-saree.png'} alt={product.name} />
+        <img src={product.image_url || '/hero-saree.png'} alt={product.name} loading="lazy" />
         {product.featured && <span className="product-badge">Editor’s pick</span>}
-        <button className="heart" aria-label={`Save ${product.name}`}><Heart /></button>
+        <button
+          className={`heart ${isWishlisted ? 'active' : ''}`}
+          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+          onClick={() => onToggleWishlist(product)}
+        >
+          <Heart fill={isWishlisted ? 'var(--wine)' : 'none'} color={isWishlisted ? 'var(--wine)' : 'currentColor'} />
+        </button>
         <button className="quick-add" onClick={() => onAdd(product)}><ShoppingBag /> Add to bag</button>
       </div>
       <div className="product-meta">
-        <div><p>{product.category} · {product.colour}</p><h3>{product.name}</h3></div>
+        <div>
+          <p>{product.category} · {product.colour}</p>
+          <h3>{product.name}</h3>
+        </div>
         <strong>{money.format(product.price)}</strong>
       </div>
       <p className="material">{product.material}</p>
+      <button className="mobile-add-btn" onClick={() => onAdd(product)}>
+        <ShoppingBag size={14} /> Add to Bag
+      </button>
     </article>
+  )
+}
+
+function WishlistDrawer({ open, onClose, wishlist, onMoveToCart, onRemove }) {
+  return (
+    <div className={`overlay ${open ? 'open' : ''}`} aria-hidden={!open}>
+      <button className="overlay-scrim" onClick={onClose} aria-label="Close wishlist" />
+      <aside className="drawer wishlist-drawer" aria-label="Shopping wishlist">
+        <div className="drawer-head">
+          <div>
+            <p>Saved pieces</p>
+            <h2>Wishlist ({wishlist.length})</h2>
+          </div>
+          <button className="icon-button" aria-label="Close wishlist" onClick={onClose}><X /></button>
+        </div>
+        <div className="drawer-body">
+          {!wishlist.length ? (
+            <div className="empty-cart">
+              <Heart size={36} color="var(--wine)" />
+              <h3>Your wishlist is empty.</h3>
+              <p>Tap the heart on any saree to save it to your wishlist.</p>
+              <button onClick={onClose}>Explore the collection</button>
+            </div>
+          ) : (
+            wishlist.map((item) => (
+              <div className="cart-item wishlist-item" key={item.id}>
+                <img src={item.image_url || '/hero-saree.png'} alt={item.name} />
+                <div className="cart-details">
+                  <p>{item.category} · {item.colour}</p>
+                  <h3>{item.name}</h3>
+                  <strong>{money.format(item.price)}</strong>
+                  <div className="wishlist-item-actions">
+                    <button className="move-to-cart-btn" onClick={() => onMoveToCart(item)}>
+                      <ShoppingBag size={13} /> Move to Bag
+                    </button>
+                    <button
+                      className="remove-wishlist-btn"
+                      onClick={() => onRemove(item)}
+                      aria-label={`Remove ${item.name} from wishlist`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+function SearchDrawer({ open, onClose, products, onAdd, onToggleWishlist, wishlist }) {
+  const [term, setTerm] = useState('')
+  const inputRef = useRef(null)
+
+  useEffect(() => {
+    if (open) {
+      const timer = setTimeout(() => inputRef.current?.focus(), 120)
+      return () => clearTimeout(timer)
+    } else {
+      setTerm('')
+    }
+  }, [open])
+
+  const results = useMemo(() => {
+    const q = term.trim().toLowerCase()
+    if (!q) return products
+    return products.filter((p) => {
+      const text = `${p.name} ${p.category} ${p.colour} ${p.material} ${p.description || ''}`.toLowerCase()
+      return text.includes(q)
+    })
+  }, [term, products])
+
+  return (
+    <div className={`overlay ${open ? 'open' : ''}`} aria-hidden={!open}>
+      <button className="overlay-scrim" onClick={onClose} aria-label="Close search" />
+      <aside className="drawer search-drawer" aria-label="Catalog search">
+        <div className="drawer-head search-drawer-head">
+          <div>
+            <p>Catalog Search</p>
+            <h2>Search Sarees</h2>
+          </div>
+          <button className="icon-button" aria-label="Close search" onClick={onClose}><X /></button>
+        </div>
+
+        <div className="search-drawer-top">
+          <div className="search-input-box">
+            <Search size={18} className="search-box-icon" />
+            <input
+              ref={inputRef}
+              type="text"
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              placeholder="Type weave, colour, fabric (e.g. Kanjivaram, Silk)..."
+              aria-label="Search sarees input"
+            />
+            {term && (
+              <button className="search-clear-icon-btn" onClick={() => setTerm('')} aria-label="Clear search input">
+                <X size={15} />
+              </button>
+            )}
+          </div>
+
+          {!term && (
+            <div className="search-quick-tags">
+              <span>Popular:</span>
+              {['Kanjivaram', 'Tissue', 'Handloom', 'Chanderi', 'Garnet', 'Pure silk'].map((tag) => (
+                <button key={tag} className="tag-chip" onClick={() => setTerm(tag)}>
+                  {tag}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="search-results-count">
+            <span>{term ? `Found ${results.length} ${results.length === 1 ? 'saree' : 'sarees'}` : `All Sarees (${results.length})`}</span>
+          </div>
+        </div>
+
+        {/* Live results rendered below the search input */}
+        <div className="drawer-body search-drawer-results">
+          {!results.length ? (
+            <div className="empty-cart search-empty-state">
+              <Sparkles size={32} color="var(--wine)" />
+              <h3>No sarees found</h3>
+              <p>We couldn't find any saree matching "{term}". Try another weave or colour.</p>
+              <button onClick={() => setTerm('')}>Clear search</button>
+            </div>
+          ) : (
+            results.map((item) => {
+              const isSaved = wishlist.some((w) => w.id === item.id)
+              return (
+                <div className="search-item-card" key={item.id}>
+                  <img src={item.image_url || '/hero-saree.png'} alt={item.name} />
+                  <div className="search-item-info">
+                    <span className="search-item-tag">{item.category} · {item.colour}</span>
+                    <h4>{item.name}</h4>
+                    <p className="search-item-material">{item.material}</p>
+                    <strong className="search-item-price">{money.format(item.price)}</strong>
+                  </div>
+                  <div className="search-item-actions">
+                    <button
+                      className="search-add-bag-btn"
+                      onClick={() => onAdd(item)}
+                      title="Add to bag"
+                    >
+                      <ShoppingBag size={13} /> Add
+                    </button>
+                    <button
+                      className={`search-heart-btn ${isSaved ? 'active' : ''}`}
+                      onClick={() => onToggleWishlist(item)}
+                      aria-label="Save to wishlist"
+                    >
+                      <Heart size={15} fill={isSaved ? 'var(--wine)' : 'none'} color={isSaved ? 'var(--wine)' : 'currentColor'} />
+                    </button>
+                  </div>
+                </div>
+              )
+            })
+          )}
+        </div>
+      </aside>
+    </div>
   )
 }
 
@@ -362,17 +734,36 @@ function SellerStudio({ open, onClose, onPublished }) {
   )
 }
 
-function MobileMenu({ open, onClose }) {
+function MobileMenu({ open, onClose, onOpenSearch, onOpenWishlist, wishlistCount = 0 }) {
   return (
     <div className={`mobile-panel ${open ? 'open' : ''}`}>
       <div className="mobile-panel-head">
         <BrandMark showTagline={false} />
         <button className="icon-button" onClick={onClose}><X /></button>
       </div>
+      <button
+        type="button"
+        className="mobile-nav-btn"
+        onClick={() => {
+          onClose()
+          onOpenSearch()
+        }}
+      >
+        <span>Search Collection</span> <Search size={20} />
+      </button>
       <a href="#collection" onClick={onClose}>New arrivals <ChevronRight /></a>
       <a href="#collection" onClick={onClose}>Silk sarees <ChevronRight /></a>
+      <button
+        type="button"
+        className="mobile-nav-btn"
+        onClick={() => {
+          onClose()
+          onOpenWishlist()
+        }}
+      >
+        <span>Saved Wishlist ({wishlistCount})</span> <Heart size={20} fill={wishlistCount ? 'white' : 'none'} />
+      </button>
       <a href="#story" onClick={onClose}>Our story <ChevronRight /></a>
-      <a href="/admin">Admin Studio <ChevronRight /></a>
       <p>Sarees that outlive the moment.</p>
     </div>
   )
