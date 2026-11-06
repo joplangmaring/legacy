@@ -19,10 +19,10 @@ import {
   Sparkles,
   Trash2,
   Upload,
-  UserRound,
   X,
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import { BRAND_LOGO, BRAND_FAVICON } from './brandLogo'
 
 const DEMO_PRODUCTS = [
   {
@@ -89,13 +89,13 @@ const priceFilters = [
 const WHATSAPP_NUMBER = '918015019220'
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
-function BrandMark({ showTagline = true }) {
+function BrandMark({ showTagline = true, subtitle = 'by Jenifer' }) {
   return (
     <span className="brand-mark">
-      <img src="/brand/legacy-fashion-logo-192.png" alt="" aria-hidden="true" />
+      <img src={BRAND_LOGO} alt="Legacy Fashion by Jenifer" className="brand-logo-img" />
       <span className="brand-copy">
-        <strong>Legacy Fashion</strong>
-        {showTagline && <small>Sarees of distinction</small>}
+        <strong className="brand-name">Legacy Fashion</strong>
+        {showTagline && <span className="brand-sub">{subtitle}</span>}
       </span>
     </span>
   )
@@ -125,8 +125,19 @@ function App() {
 
   useEffect(() => {
     async function loadProducts() {
+      const localSaved = localStorage.getItem('legacy-admin-products')
+      let fallbackList = DEMO_PRODUCTS
+      if (localSaved) {
+        try {
+          const parsed = JSON.parse(localSaved)
+          if (Array.isArray(parsed)) fallbackList = parsed
+        } catch {
+          fallbackList = DEMO_PRODUCTS
+        }
+      }
+
       if (!isSupabaseConfigured) {
-        setProducts(DEMO_PRODUCTS)
+        setProducts(fallbackList)
         setLoading(false)
         return
       }
@@ -136,10 +147,26 @@ function App() {
         .eq('is_active', true)
         .order('featured', { ascending: false })
         .order('created_at', { ascending: false })
-      setProducts(error || !data?.length ? DEMO_PRODUCTS : data)
+      setProducts(error || !data?.length ? fallbackList : data)
       setLoading(false)
     }
     loadProducts()
+  }, [])
+
+  useEffect(() => {
+    let link = document.querySelector("link[rel*='icon']")
+    if (!link) {
+      link = document.createElement('link')
+      link.rel = 'icon'
+      document.head.appendChild(link)
+    }
+    link.type = 'image/png'
+    link.href = BRAND_FAVICON
+
+    const appleIcon = document.querySelector("link[rel='apple-touch-icon']")
+    if (appleIcon) {
+      appleIcon.href = BRAND_LOGO
+    }
   }, [])
 
   useEffect(() => localStorage.setItem('legacy-cart', JSON.stringify(cart)), [cart])
@@ -250,9 +277,6 @@ function App() {
               <Heart size={19} fill={wishlist.length ? 'var(--wine)' : 'none'} color={wishlist.length ? 'var(--wine)' : 'currentColor'} />
               {wishlist.length > 0 && <span className="header-badge">{wishlist.length}</span>}
             </button>
-            <a href="/admin" className="header-icon-btn" aria-label="Admin Studio">
-              <UserRound size={19} />
-            </a>
             <button className="header-icon-btn cart-icon-btn" onClick={() => setCartOpen(true)} aria-label={`Open bag with ${count} items`}>
               <ShoppingBag size={19} />
               <span className="header-bag-badge">{count}</span>
@@ -808,7 +832,7 @@ function SellerStudio({ open, onClose, onPublished }) {
         <p className="eyebrow"><span /> Seller studio</p>
         <h2>{session ? 'Add a new saree.' : 'Publish your collection.'}</h2>
         {!isSupabaseConfigured ? (
-          <div className="setup-note"><img src="/brand/legacy-fashion-logo-192.png" alt="" style={{ width: 28, height: 28, objectFit: 'contain' }} /><h3>Supabase setup required</h3><p>Add the project URL and publishable key to enable secure seller sign-in, image storage, and publishing.</p></div>
+          <div className="setup-note"><img src={BRAND_LOGO} alt="" style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover' }} /><h3>Supabase setup required</h3><p>Add the project URL and publishable key to enable secure seller sign-in, image storage, and publishing.</p></div>
         ) : !session ? (
           <form onSubmit={signIn} className="auth-form"><p>Enter your approved seller email. We’ll send you a password-free sign-in link.</p><label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required /></label><button className="form-submit" disabled={busy}>{busy ? <LoaderCircle /> : 'Send secure link'} <ArrowRight /></button>{message && <p className="form-message">{message}</p>}</form>
         ) : (
