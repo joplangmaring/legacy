@@ -377,7 +377,7 @@ export default function Admin() {
       return
     }
 
-    setAuthMsg('Invalid email or password. Default: admin@legacyfashion.online / admin123')
+    setAuthMsg('Invalid email or password.')
     setAuthBusy(false)
   }
 
@@ -707,7 +707,7 @@ export default function Admin() {
             <ArrowLeft size={16} />
             <span>Storefront</span>
           </a>
-          <BrandMark subtitle="Admin & Seller Portal" />
+          <BrandMark showTagline={false} />
         </div>
 
         {session && (
@@ -769,9 +769,8 @@ export default function Admin() {
           /* Sign-in Screen */
           <div className="admin-login-card">
             <div style={{ marginBottom: 20 }}>
-              <BrandMark subtitle="Admin & Seller Portal" />
+              <BrandMark showTagline={false} />
             </div>
-            <span className="eyebrow"><span></span> Portal Access</span>
             <h2>Sign in to Admin</h2>
 
             {/* Password Sign In */}
@@ -786,7 +785,7 @@ export default function Admin() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="admin@legacyfashion.online"
+                      placeholder="Please enter your email"
                       required
                     />
                   </div>
@@ -801,7 +800,7 @@ export default function Admin() {
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter your password"
+                      placeholder="Please enter your password"
                       required
                     />
                     <button
@@ -861,7 +860,7 @@ export default function Admin() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="admin@legacyfashion.online"
+                      placeholder="Please enter your email"
                       required
                     />
                   </div>
@@ -876,7 +875,7 @@ export default function Admin() {
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Choose a strong password (min 6 chars)"
+                      placeholder="Please enter your password"
                       minLength={6}
                       required
                     />

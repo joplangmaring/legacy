@@ -834,7 +834,7 @@ function SellerStudio({ open, onClose, onPublished }) {
         {!isSupabaseConfigured ? (
           <div className="setup-note"><img src={BRAND_LOGO} alt="" style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover' }} /><h3>Supabase setup required</h3><p>Add the project URL and publishable key to enable secure seller sign-in, image storage, and publishing.</p></div>
         ) : !session ? (
-          <form onSubmit={signIn} className="auth-form"><p>Enter your approved seller email. We’ll send you a password-free sign-in link.</p><label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required /></label><button className="form-submit" disabled={busy}>{busy ? <LoaderCircle /> : 'Send secure link'} <ArrowRight /></button>{message && <p className="form-message">{message}</p>}</form>
+          <form onSubmit={signIn} className="auth-form"><p>Enter your approved seller email. We’ll send you a password-free sign-in link.</p><label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Please enter your email" required /></label><button className="form-submit" disabled={busy}>{busy ? <LoaderCircle /> : 'Send secure link'} <ArrowRight /></button>{message && <p className="form-message">{message}</p>}</form>
         ) : (
           <form onSubmit={publish} className="product-form">
             <div className="form-row"><label>Saree name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label><label>Price (₹)<input type="number" min="1" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required /></label></div>
