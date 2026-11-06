@@ -209,81 +209,171 @@ function App() {
     setWishlist((current) => current.filter((item) => item.id !== product.id))
   }
 
+  function handleSelectCategory(cat) {
+    setCategory(cat)
+    const el = document.getElementById('collection')
+    if (el) el.scrollIntoView({ behavior: 'smooth' })
+  }
+
   return (
     <div className="site-shell">
+      {/* 1. Complimentary Shipping Announcement Bar */}
       <div className="announcement">
-        <span>Complimentary shipping across India on orders above ₹5,000</span>
-        <span className="announcement-sep">·</span>
-        <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="announcement-link">
-          WhatsApp Orders: +91 80150 19220
-        </a>
+        <span>COMPLIMENTARY SHIPPING ACROSS INDIA ON ORDERS ABOVE ₹5,000</span>
       </div>
-      <header className="header">
-        <button className="icon-button mobile-menu" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Menu /></button>
-        <a className="wordmark" href="#top" aria-label="Legacy Fashion home"><BrandMark /></a>
-        <nav aria-label="Main navigation">
-          <a href="#collection">New arrivals</a>
-          <a href="#collection">Silk sarees</a>
-          <a href="#story">Our story</a>
-        </nav>
-        <div className="header-actions">
-          <button className="icon-button search-toggle" aria-label="Search collection" onClick={() => setSearchOpen(true)}><Search /></button>
-          <button
-            className="icon-button wishlist-toggle-btn"
-            onClick={() => setWishlistOpen(true)}
-            aria-label={`Open wishlist with ${wishlist.length} saved items`}
-          >
-            <Heart size={19} fill={wishlist.length ? 'var(--wine)' : 'none'} color={wishlist.length ? 'var(--wine)' : 'currentColor'} />
-            {wishlist.length > 0 && <span className="action-badge">{wishlist.length}</span>}
-          </button>
-          <button className="cart-button" onClick={() => setCartOpen(true)} aria-label={`Open cart with ${count} items`}>
-            <ShoppingBag /> <span>Bag</span><b>{count}</b>
-          </button>
+
+      {/* 2. Main Header */}
+      <header className="site-header">
+        <div className="header-main-row">
+          <div className="header-left">
+            <button className="header-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu">
+              <Menu size={18} />
+              <span>MENU</span>
+            </button>
+          </div>
+
+          <div className="header-center">
+            <a className="wordmark" href="#top" aria-label="Legacy Fashion home">
+              <BrandMark />
+            </a>
+          </div>
+
+          <div className="header-right">
+            <button className="header-icon-btn" aria-label="Search collection" onClick={() => setSearchOpen(true)}>
+              <Search size={19} />
+            </button>
+            <button
+              className="header-icon-btn"
+              onClick={() => setWishlistOpen(true)}
+              aria-label={`Open wishlist with ${wishlist.length} saved items`}
+            >
+              <Heart size={19} fill={wishlist.length ? 'var(--wine)' : 'none'} color={wishlist.length ? 'var(--wine)' : 'currentColor'} />
+              {wishlist.length > 0 && <span className="header-badge">{wishlist.length}</span>}
+            </button>
+            <a href="/admin" className="header-icon-btn" aria-label="Admin Studio">
+              <UserRound size={19} />
+            </a>
+            <button className="header-icon-btn cart-icon-btn" onClick={() => setCartOpen(true)} aria-label={`Open bag with ${count} items`}>
+              <ShoppingBag size={19} />
+              <span className="header-bag-badge">{count}</span>
+            </button>
+          </div>
         </div>
+
+        {/* 3. Sub-Navbar with Categories */}
+        <nav className="header-subnav" aria-label="Categories">
+          <div className="subnav-container">
+            <button
+              type="button"
+              className={`subnav-link ${category === 'All' ? 'active' : ''}`}
+              onClick={() => handleSelectCategory('All')}
+            >
+              NEW ARRIVALS
+            </button>
+            <button
+              type="button"
+              className={`subnav-link ${category === 'Kanjivaram' ? 'active' : ''}`}
+              onClick={() => handleSelectCategory('Kanjivaram')}
+            >
+              KANJIVARAM
+            </button>
+            <button
+              type="button"
+              className={`subnav-link ${category === 'Handloom' ? 'active' : ''}`}
+              onClick={() => handleSelectCategory('Handloom')}
+            >
+              HANDLOOM
+            </button>
+            <button
+              type="button"
+              className={`subnav-link ${category === 'Chanderi' ? 'active' : ''}`}
+              onClick={() => handleSelectCategory('Chanderi')}
+            >
+              CHANDERI
+            </button>
+            <button
+              type="button"
+              className={`subnav-link ${category === 'Tissue' ? 'active' : ''}`}
+              onClick={() => handleSelectCategory('Tissue')}
+            >
+              TISSUE
+            </button>
+            <a href="#story" className="subnav-link">
+              OUR LEGACY
+            </a>
+          </div>
+        </nav>
       </header>
 
       <main id="top">
-        <section className="hero">
-          <div className="hero-copy">
-            <p className="eyebrow"><span /> The festive edit · 2026</p>
-            <h1>Woven to become <em>your story.</em></h1>
-            <p className="hero-lede">Thoughtfully selected sarees where centuries-old craft meets a distinctly modern point of view.</p>
-            <div className="hero-cta-group">
-              <a className="primary-cta" href="#collection">Explore the collection <ArrowRight /></a>
-              <a
-                className="secondary-cta"
-                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hello! I would like to inquire about your saree collections.')}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MessageCircle size={16} /> WhatsApp Inquiry
+        {/* 4. Panoramic Luxury Hero Section (Threads of Tradition) */}
+        <section className="hero-panoramic">
+          <div className="hero-panoramic-backdrop">
+            <img
+              src="/hero-saree.png"
+              alt="Model wearing a garnet silk saree in an architectural interior"
+              className="hero-panoramic-img"
+            />
+            <div className="hero-panoramic-overlay" />
+          </div>
+
+          <div className="hero-panoramic-content">
+            <p className="hero-panoramic-eyebrow">THE FESTIVE EDIT · 2026</p>
+            <h1 className="hero-panoramic-title">
+              Threads of <em className="hero-tradition-highlight">tradition</em>
+            </h1>
+            <p className="hero-panoramic-lede">
+              Handpicked heirloom sarees, woven for every celebration.
+            </p>
+            <div className="hero-panoramic-actions">
+              <a className="hero-shop-collection-btn" href="#collection">
+                <span>SHOP THE COLLECTION</span>
+                <ArrowRight size={15} />
               </a>
             </div>
-            <div className="hero-notes">
-              <span><Check /> Authenticated weaves</span>
-              <span><Check /> Authentic handpicked weaves</span>
-            </div>
           </div>
-          <div className="hero-visual">
-            <img src="/hero-saree.png" alt="Model wearing a garnet silk saree in an architectural interior" />
-            <div className="hero-card">
-              <span>Editor’s pick</span>
-              <strong>Rani Heirloom Silk</strong>
-              <small>Pure silk · Antique zari</small>
-            </div>
-            <div className="vertical-copy">HANDPICKED IN INDIA</div>
+
+          <div className="hero-carousel-dots" aria-hidden="true">
+            <span className="dot-pill active" />
+            <span className="dot-circle" />
+            <span className="dot-circle" />
           </div>
         </section>
 
         <section className="manifesto" id="story">
-          <p>Not merely worn.</p>
-          <h2>Collected. Remembered. <em>Passed on.</em></h2>
-          <div className="manifesto-grid">
-            <p>Legacy Fashion brings together expressive colour, enduring craft, and sarees selected to live far beyond a season.</p>
-            <div className="craft-stats">
-              <span><b>01</b> Curated, never crowded</span>
-              <span><b>02</b> Transparent craft stories</span>
-              <span><b>03</b> Personal styling support</span>
+          <div className="manifesto-container">
+            <div className="manifesto-main-row">
+              <div className="manifesto-heading-col">
+                <p className="manifesto-tag">Not merely worn.</p>
+                <h2>Collected. Remembered. <em>Passed on.</em></h2>
+              </div>
+              <div className="manifesto-lede-col">
+                <p>Legacy Fashion brings together expressive colour, enduring craft, and sarees selected to live far beyond a season.</p>
+              </div>
+            </div>
+
+            <div className="manifesto-pillars-row">
+              <div className="manifesto-pillar-card">
+                <b>01</b>
+                <div>
+                  <strong>Curated, never crowded</strong>
+                  <p>Handpicked festive and bridal silks chosen with timeless restraint.</p>
+                </div>
+              </div>
+              <div className="manifesto-pillar-card">
+                <b>02</b>
+                <div>
+                  <strong>Transparent craft stories</strong>
+                  <p>Authentic weaver heritage, certified silk marks, and genuine antique zari.</p>
+                </div>
+              </div>
+              <div className="manifesto-pillar-card">
+                <b>03</b>
+                <div>
+                  <strong>Personal styling support</strong>
+                  <p>Direct styling and drape guidance over WhatsApp for every occasion.</p>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -376,32 +466,36 @@ function App() {
         </section>
 
         <section className="service-strip">
-          <div><span>01</span><h3>Curated with intent</h3><p>A concise edit chosen for craft, drape, and longevity.</p></div>
-          <div><span>02</span><h3>WhatsApp Assistance</h3><p>Questions about colour or blouse pairing? Message us directly.</p></div>
-          <div><span>03</span><h3>Delivered with care</h3><p>Beautifully packed and shipped safely across India.</p></div>
+          <div className="service-strip-inner">
+            <div><span>01</span><div><h3>Curated with intent</h3><p>A concise edit chosen for craft, drape, and longevity.</p></div></div>
+            <div><span>02</span><div><h3>WhatsApp Assistance</h3><p>Questions about colour or blouse pairing? Message us directly.</p></div></div>
+            <div><span>03</span><div><h3>Delivered with care</h3><p>Beautifully packed and shipped safely across India.</p></div></div>
+          </div>
         </section>
       </main>
 
       <footer>
-        <div className="footer-brand">
-          <BrandMark />
-          <p>Sarees that outlive the moment.</p>
-        </div>
-        <div>
-          <h4>Shop</h4>
-          <a href="#collection">New arrivals</a>
-          <a href="#collection">All sarees</a>
-          <a href="#collection">Festive edit</a>
-        </div>
-        <div>
-          <h4>Care & Info</h4>
-          <a href="#story">Our story</a>
-          <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer">WhatsApp Support</a>
-        </div>
-        <div className="social">
-          <h4>Follow the drape</h4>
-          <a href="https://instagram.com" target="_blank" rel="noreferrer"><Instagram /> Instagram</a>
-          <p className="footer-whatsapp-note">Support: +91 80150 19220</p>
+        <div className="footer-container">
+          <div className="footer-brand">
+            <BrandMark />
+            <p>Sarees that outlive the moment.</p>
+          </div>
+          <div>
+            <h4>Shop</h4>
+            <a href="#collection">New arrivals</a>
+            <a href="#collection">All sarees</a>
+            <a href="#collection">Festive edit</a>
+          </div>
+          <div>
+            <h4>Care & Info</h4>
+            <a href="#story">Our story</a>
+            <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer">WhatsApp Support</a>
+          </div>
+          <div className="social">
+            <h4>Follow the drape</h4>
+            <a href="https://instagram.com" target="_blank" rel="noreferrer"><Instagram /> Instagram</a>
+            <p className="footer-whatsapp-note">Support: +91 80150 19220</p>
+          </div>
         </div>
         <p className="copyright">© {new Date().getFullYear()} Legacy Fashion. Crafted with care in India. All sales final.</p>
       </footer>
