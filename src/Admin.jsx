@@ -29,12 +29,12 @@ import {
   X,
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
-import { BRAND_LOGO } from './brandLogo'
+import { BRAND_LOGO, BRAND_FAVICON } from './brandLogo'
 
 function BrandMark({ showTagline = true, subtitle = 'by Jenifer' }) {
   return (
     <span className="brand-mark">
-      <img src={BRAND_LOGO} alt="Legacy Fashion by Jenifer" />
+      <img src={BRAND_LOGO} alt="Legacy Fashion by Jenifer" className="brand-logo-img" />
       <span className="brand-copy">
         <strong className="brand-name">Legacy Fashion</strong>
         {showTagline && <span className="brand-sub">{subtitle}</span>}
@@ -108,7 +108,7 @@ const INITIAL_DEMO_PRODUCTS = [
 
 export default function Admin() {
   const [session, setSession] = useState(null)
-  const [authLoading, setAuthLoading] = useState(true)
+  const [authLoading, setAuthLoading] = useState(false)
 
   // Auth form states
   const [authMode, setAuthMode] = useState('login') // 'login' | 'signup'
@@ -152,55 +152,26 @@ export default function Admin() {
     return () => clearTimeout(timer)
   }, [toast])
 
-  // Auth session listener + PKCE Code exchange + Local Session Fallback
+  // Always set circular gold emblem favicon & require explicit login when opening /admin
   useEffect(() => {
-    const savedLocal = localStorage.getItem(LOCAL_SESSION_KEY)
-    if (savedLocal) {
-      try {
-        setSession(JSON.parse(savedLocal))
-      } catch {
-        localStorage.removeItem(LOCAL_SESSION_KEY)
-      }
+    let link = document.querySelector("link[rel*='icon']")
+    if (!link) {
+      link = document.createElement('link')
+      link.rel = 'icon'
+      document.head.appendChild(link)
+    }
+    link.type = 'image/png'
+    link.href = BRAND_FAVICON
+
+    const appleIcon = document.querySelector("link[rel='apple-touch-icon']")
+    if (appleIcon) {
+      appleIcon.href = BRAND_LOGO
     }
 
-    if (!supabase) {
-      setAuthLoading(false)
-      return
-    }
-
-    const searchParams = new URLSearchParams(window.location.search)
-    const code = searchParams.get('code')
-    if (code) {
-      supabase.auth.exchangeCodeForSession(code).then(({ data }) => {
-        if (data?.session) {
-          setSession(data.session)
-          localStorage.removeItem('admin_auth_in_progress')
-          window.history.replaceState(null, '', '/admin')
-        }
-        setAuthLoading(false)
-      })
-    } else {
-      supabase.auth.getSession().then(({ data }) => {
-        if (data?.session) {
-          setSession(data.session)
-          localStorage.removeItem('admin_auth_in_progress')
-        }
-        setAuthLoading(false)
-      })
-    }
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (nextSession) {
-        setSession(nextSession)
-        localStorage.removeItem('admin_auth_in_progress')
-        setAuthLoading(false)
-        if (window.location.hash || window.location.search) {
-          window.history.replaceState(null, '', '/admin')
-        }
-      }
-    })
-
-    return () => listener.subscription.unsubscribe()
+    localStorage.removeItem(LOCAL_SESSION_KEY)
+    localStorage.removeItem('admin_auth_in_progress')
+    setSession(null)
+    setAuthLoading(false)
   }, [])
 
   function getLocalProducts() {
@@ -957,32 +928,6 @@ export default function Admin() {
         ) : (
           /* Authenticated Admin Dashboard */
           <div className="admin-dashboard-shell">
-            {/* Top Welcome Banner */}
-            <section className="admin-welcome-banner">
-              <div>
-                <span className="eyebrow"><span></span> Executive Overview</span>
-                <h1>Storefront Dashboard</h1>
-                <p>Monitor live saree inventory, collection valuation, category balance, and catalog publishing.</p>
-              </div>
-              <div className="admin-banner-actions">
-                <button
-                  type="button"
-                  className="admin-quick-upload-btn"
-                  onClick={() => {
-                    resetForm()
-                    setActiveTab('upload')
-                  }}
-                >
-                  <Plus size={16} />
-                  <span>New Saree Listing</span>
-                </button>
-                <a href="/" target="_blank" rel="noreferrer" className="admin-view-store-btn">
-                  <span>View Live Store</span>
-                  <ArrowRight size={14} />
-                </a>
-              </div>
-            </section>
-
             {/* 4 KPI Stat Cards */}
             <section className="admin-kpi-grid" aria-label="Key store metrics">
               <div className="admin-kpi-card">
