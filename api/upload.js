@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     const base64Clean = String(imageBase64).replace(/^data:image\/\w+;base64,/, '')
     const buffer = Buffer.from(base64Clean, 'base64')
 
-    // 1. Try Freeimage.host public API (permanent direct JPEG URL)
+    // 1. Freeimage.host public API (returns permanent direct https://iili.io/...jpg URL that works with wsrv.nl & WhatsApp)
     try {
       const formBody = new URLSearchParams()
       formBody.append('key', '6d207e02198a847aa98d0a2a901485a5')
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
       // Fall through to next provider
     }
 
-    // 2. Try Catbox.moe (permanent direct image URL)
+    // 2. Catbox.moe (returns permanent direct https://files.catbox.moe/...jpg URL)
     try {
       const catboxForm = new FormData()
       catboxForm.append('reqtype', 'fileupload')
@@ -61,34 +61,10 @@ export default async function handler(req, res) {
         }
       }
     } catch {
-      // Fall through to next provider
-    }
-
-    // 3. Try Tmpfiles.org
-    try {
-      const tmpForm = new FormData()
-      tmpForm.append('file', new Blob([buffer], { type: 'image/jpeg' }), filename)
-
-      const tmpRes = await fetch('https://tmpfiles.org/api/v1/upload', {
-        method: 'POST',
-        body: tmpForm,
-      })
-
-      if (tmpRes.ok) {
-        const tmpData = await tmpRes.json()
-        const rawUrl = tmpData?.data?.url
-        if (rawUrl) {
-          const directUrl = rawUrl
-            .replace(/^http:\/\//i, 'https://')
-            .replace('https://tmpfiles.org/', 'https://tmpfiles.org/dl/')
-          return res.status(200).json({ url: directUrl })
-        }
-      }
-    } catch {
       // Fall through
     }
 
-    return res.status(502).json({ error: 'All public image hosts failed' })
+    return res.status(502).json({ error: 'Image upload failed' })
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Upload error' })
   }

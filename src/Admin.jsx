@@ -30,7 +30,7 @@ import {
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { BRAND_LOGO, BRAND_FAVICON } from './brandLogo'
-import { uploadImageToPublicUrl } from './lib/imageUpload'
+import { uploadImageToPublicUrl, needsPublicUpload } from './lib/imageUpload'
 
 function BrandMark({ showTagline = true, subtitle = 'by Jenifer' }) {
   return (
@@ -209,16 +209,16 @@ export default function Admin() {
       setProducts(localItems)
       setFetching(false)
 
-      // Automatically upgrade any existing data: images to public HTTPS URLs
-      const needsUpgrade = localItems.some((item) => item.image_url?.startsWith('data:'))
+      // Automatically upgrade any existing data: or temporary images to permanent public HTTPS URLs
+      const needsUpgrade = localItems.some((item) => needsPublicUpload(item.image_url))
       if (needsUpgrade) {
         ;(async () => {
           let changed = false
           const upgraded = await Promise.all(
             localItems.map(async (item) => {
-              if (item.image_url?.startsWith('data:')) {
+              if (needsPublicUpload(item.image_url)) {
                 const pubUrl = await uploadImageToPublicUrl(item.image_url, item.name)
-                if (pubUrl && !pubUrl.startsWith('data:')) {
+                if (pubUrl && !needsPublicUpload(pubUrl)) {
                   changed = true
                   return { ...item, image_url: pubUrl }
                 }
@@ -494,7 +494,7 @@ export default function Admin() {
           !useLocal ? supabase : null,
           session?.user?.id
         )
-      } else if (imageUrl && imageUrl.startsWith('data:')) {
+      } else if (imageUrl && needsPublicUpload(imageUrl)) {
         imageUrl = await uploadImageToPublicUrl(
           imageUrl,
           form.name,

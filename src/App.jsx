@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { BRAND_LOGO, BRAND_FAVICON } from './brandLogo'
-import { uploadImageToPublicUrl, copySareeImageToClipboard } from './lib/imageUpload'
+import { uploadImageToPublicUrl, copySareeImageToClipboard, needsPublicUpload } from './lib/imageUpload'
 
 const DEMO_PRODUCTS = [
   {
@@ -140,15 +140,15 @@ function App() {
 
   useEffect(() => {
     async function upgradeDataImages(list) {
-      if (!Array.isArray(list) || !list.some((item) => item.image_url?.startsWith('data:'))) {
+      if (!Array.isArray(list) || !list.some((item) => needsPublicUpload(item.image_url))) {
         return
       }
       let changed = false
       const upgraded = await Promise.all(
         list.map(async (item) => {
-          if (item.image_url?.startsWith('data:')) {
+          if (needsPublicUpload(item.image_url)) {
             const pubUrl = await uploadImageToPublicUrl(item.image_url, item.name, supabase)
-            if (pubUrl && !pubUrl.startsWith('data:')) {
+            if (pubUrl && !needsPublicUpload(pubUrl)) {
               changed = true
               return { ...item, image_url: pubUrl }
             }
@@ -759,7 +759,7 @@ function WhatsAppIcon({ size = 22 }) {
 }
 
 function buildWhatsAppRedirectUrl(product, publicImageUrl, baseOrigin) {
-  const sharePageUrl = `${baseOrigin}/api/saree?name=${encodeURIComponent(product.name)}&category=${encodeURIComponent(product.category || '')}&colour=${encodeURIComponent(product.colour || '')}&img=${encodeURIComponent(publicImageUrl)}`
+  const sharePageUrl = `${baseOrigin}/saree?name=${encodeURIComponent(product.name)}&category=${encodeURIComponent(product.category || '')}&colour=${encodeURIComponent(product.colour || '')}&img=${encodeURIComponent(publicImageUrl)}`
 
   const lines = [
     sharePageUrl,
@@ -782,17 +782,17 @@ async function shareProductOnWhatsApp(product) {
   // Copy image to clipboard as well for instant paste if desired
   copySareeImageToClipboard(rawImg).catch(() => {})
 
-  // If the product image is still a local data: URL, upload it to a public HTTPS URL first
+  // If the product image is a local data: URL or a blocked temporary URL, upload it to a public HTTPS URL first
   // so WhatsApp receives the specific uploaded saree image instead of the default hero image.
-  if (rawImg.startsWith('data:')) {
+  if (needsPublicUpload(rawImg)) {
     const waWindow = window.open('about:blank', '_blank')
     const uploadedUrl = await uploadImageToPublicUrl(rawImg, product.name, supabase)
     const finalImgUrl =
-      uploadedUrl && !uploadedUrl.startsWith('data:')
+      uploadedUrl && !needsPublicUpload(uploadedUrl)
         ? uploadedUrl
         : `${baseOrigin}/hero-saree.png`
 
-    if (uploadedUrl && !uploadedUrl.startsWith('data:')) {
+    if (uploadedUrl && !needsPublicUpload(uploadedUrl)) {
       product.image_url = uploadedUrl
       try {
         const saved = JSON.parse(localStorage.getItem('legacy-admin-products') || '[]')

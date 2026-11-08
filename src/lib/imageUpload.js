@@ -1,5 +1,10 @@
-// Utility to compress saree images to <85KB JPEG and upload them to a public HTTPS URL
+// Utility to compress saree images to <85KB JPEG and upload them to a permanent public HTTPS URL
 // so WhatsApp link previews and redirects ALWAYS show the exact uploaded saree image.
+
+export function needsPublicUpload(url) {
+  if (!url || typeof url !== 'string') return false
+  return url.startsWith('data:') || url.includes('tmpfiles.org')
+}
 
 function loadImageElement(src) {
   return new Promise((resolve, reject) => {
@@ -65,7 +70,8 @@ export async function uploadImageToPublicUrl(
 ) {
   if (
     typeof fileOrDataUrl === 'string' &&
-    (fileOrDataUrl.startsWith('https://') || fileOrDataUrl.startsWith('http://'))
+    (fileOrDataUrl.startsWith('https://') || fileOrDataUrl.startsWith('http://')) &&
+    !fileOrDataUrl.includes('tmpfiles.org')
   ) {
     return fileOrDataUrl
   }
@@ -100,7 +106,7 @@ export async function uploadImageToPublicUrl(
     }
   }
 
-  // 2. Try Vercel serverless /api/upload endpoint (Freeimage / Catbox / Tmpfiles)
+  // 2. Upload via Vercel serverless /api/upload endpoint (Freeimage.host iili.io / Catbox)
   for (const endpoint of ['/api/upload', 'https://legacyfashion.online/api/upload']) {
     try {
       const apiRes = await fetch(endpoint, {
@@ -119,32 +125,7 @@ export async function uploadImageToPublicUrl(
     }
   }
 
-  // 3. Try direct browser CORS upload to tmpfiles.org (works on both localhost & production)
-  if (blob) {
-    try {
-      const formData = new FormData()
-      formData.append('file', blob, filename)
-
-      const tmpRes = await fetch('https://tmpfiles.org/api/v1/upload', {
-        method: 'POST',
-        body: formData,
-      })
-
-      if (tmpRes.ok) {
-        const tmpJson = await tmpRes.json()
-        const rawUrl = tmpJson?.data?.url
-        if (rawUrl) {
-          return rawUrl
-            .replace(/^http:\/\//i, 'https://')
-            .replace('https://tmpfiles.org/', 'https://tmpfiles.org/dl/')
-        }
-      }
-    } catch {
-      // Fall through
-    }
-  }
-
-  // 4. Fallback to compressed dataUrl if completely offline
+  // 3. Fallback to compressed dataUrl if completely offline
   return dataUrl
 }
 
