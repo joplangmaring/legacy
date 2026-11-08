@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { BRAND_LOGO, BRAND_FAVICON } from './brandLogo'
+import { uploadImageToPublicUrl, copySareeImageToClipboard } from './lib/imageUpload'
 
 const DEMO_PRODUCTS = [
   {
@@ -122,8 +123,45 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [toast, setToast] = useState('')
+  const [sharedSaree, setSharedSaree] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    const name = params.get('saree') || params.get('name')
+    const img = params.get('img')
+    if (name && img) {
+      return {
+        name,
+        category: params.get('category') || 'Handcrafted Weave',
+        colour: params.get('colour') || '',
+        image_url: img,
+      }
+    }
+    return null
+  })
 
   useEffect(() => {
+    async function upgradeDataImages(list) {
+      if (!Array.isArray(list) || !list.some((item) => item.image_url?.startsWith('data:'))) {
+        return
+      }
+      let changed = false
+      const upgraded = await Promise.all(
+        list.map(async (item) => {
+          if (item.image_url?.startsWith('data:')) {
+            const pubUrl = await uploadImageToPublicUrl(item.image_url, item.name, supabase)
+            if (pubUrl && !pubUrl.startsWith('data:')) {
+              changed = true
+              return { ...item, image_url: pubUrl }
+            }
+          }
+          return item
+        })
+      )
+      if (changed) {
+        setProducts(upgraded)
+        localStorage.setItem('legacy-admin-products', JSON.stringify(upgraded))
+      }
+    }
+
     async function loadProducts() {
       const localSaved = localStorage.getItem('legacy-admin-products')
       let fallbackList = DEMO_PRODUCTS
@@ -139,6 +177,7 @@ function App() {
       if (!isSupabaseConfigured) {
         setProducts(fallbackList)
         setLoading(false)
+        upgradeDataImages(fallbackList)
         return
       }
       const { data, error } = await supabase
@@ -147,8 +186,10 @@ function App() {
         .eq('is_active', true)
         .order('featured', { ascending: false })
         .order('created_at', { ascending: false })
-      setProducts(error || !data?.length ? fallbackList : data)
+      const finalItems = error || !data?.length ? fallbackList : data
+      setProducts(finalItems)
       setLoading(false)
+      upgradeDataImages(finalItems)
     }
     loadProducts()
   }, [])
@@ -625,6 +666,79 @@ function App() {
         onOpenWishlist={() => setWishlistOpen(true)}
         wishlistCount={wishlist.length}
       />
+      {sharedSaree && (
+        <div className="modal-overlay open" aria-hidden="false">
+          <button
+            className="overlay-scrim"
+            onClick={() => {
+              setSharedSaree(null)
+              window.history.replaceState({}, '', window.location.pathname)
+            }}
+            aria-label="Close saree preview"
+          />
+          <section className="studio-modal" style={{ maxWidth: 440, textAlign: 'center' }}>
+            <button
+              className="icon-button modal-close"
+              aria-label="Close saree preview"
+              onClick={() => {
+                setSharedSaree(null)
+                window.history.replaceState({}, '', window.location.pathname)
+              }}
+            >
+              <X />
+            </button>
+            <img
+              src={sharedSaree.image_url}
+              alt={sharedSaree.name}
+              style={{
+                width: '100%',
+                maxHeight: 420,
+                objectFit: 'cover',
+                borderRadius: 12,
+                marginBottom: 14,
+              }}
+            />
+            <p className="eyebrow" style={{ justifyContent: 'center', marginBottom: 4 }}>
+              {sharedSaree.category}
+              {sharedSaree.colour ? ` · ${sharedSaree.colour}` : ''}
+            </p>
+            <h2 style={{ marginBottom: 14 }}>{sharedSaree.name}</h2>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+              <button
+                type="button"
+                className="form-submit"
+                style={{ marginTop: 0 }}
+                onClick={() => {
+                  const matched =
+                    products.find((p) => p.name === sharedSaree.name) || {
+                      id: `shared-${sharedSaree.name}`,
+                      name: sharedSaree.name,
+                      category: sharedSaree.category,
+                      colour: sharedSaree.colour,
+                      price: 0,
+                      image_url: sharedSaree.image_url,
+                    }
+                  addToCart(matched)
+                  setSharedSaree(null)
+                  window.history.replaceState({}, '', window.location.pathname)
+                }}
+              >
+                <ShoppingBag size={16} /> Add to Bag
+              </button>
+              <button
+                type="button"
+                className="product-whatsapp-icon-btn"
+                style={{ width: 46, height: 46, flexShrink: 0 }}
+                onClick={() => shareProductOnWhatsApp(sharedSaree)}
+                title="Ask price on WhatsApp"
+                aria-label={`Ask price for ${sharedSaree.name} on WhatsApp`}
+              >
+                <WhatsAppIcon size={22} />
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       {toast && <div className="toast"><Check /> {toast}</div>}
     </div>
   )
@@ -644,7 +758,20 @@ function WhatsAppIcon({ size = 22 }) {
   )
 }
 
-function shareProductOnWhatsApp(product) {
+function buildWhatsAppRedirectUrl(product, publicImageUrl, baseOrigin) {
+  const sharePageUrl = `${baseOrigin}/api/saree?name=${encodeURIComponent(product.name)}&category=${encodeURIComponent(product.category || '')}&colour=${encodeURIComponent(product.colour || '')}&img=${encodeURIComponent(publicImageUrl)}`
+
+  const lines = [
+    sharePageUrl,
+    '',
+    "Hello! What's the price of this saree?",
+    `Saree: ${product.name} (${product.category || ''}${product.colour ? ` · ${product.colour}` : ''})`,
+  ]
+
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`
+}
+
+async function shareProductOnWhatsApp(product) {
   const rawImg = product.image_url || '/hero-saree.png'
 
   const baseOrigin =
@@ -652,26 +779,52 @@ function shareProductOnWhatsApp(product) {
       ? 'https://legacyfashion.online'
       : window.location.origin
 
-  const publicImageUrl = rawImg.startsWith('data:')
-    ? `${baseOrigin}/hero-saree.png`
-    : rawImg.startsWith('http://') || rawImg.startsWith('https://')
+  // Copy image to clipboard as well for instant paste if desired
+  copySareeImageToClipboard(rawImg).catch(() => {})
+
+  // If the product image is still a local data: URL, upload it to a public HTTPS URL first
+  // so WhatsApp receives the specific uploaded saree image instead of the default hero image.
+  if (rawImg.startsWith('data:')) {
+    const waWindow = window.open('about:blank', '_blank')
+    const uploadedUrl = await uploadImageToPublicUrl(rawImg, product.name, supabase)
+    const finalImgUrl =
+      uploadedUrl && !uploadedUrl.startsWith('data:')
+        ? uploadedUrl
+        : `${baseOrigin}/hero-saree.png`
+
+    if (uploadedUrl && !uploadedUrl.startsWith('data:')) {
+      product.image_url = uploadedUrl
+      try {
+        const saved = JSON.parse(localStorage.getItem('legacy-admin-products') || '[]')
+        if (Array.isArray(saved) && saved.length) {
+          const updated = saved.map((item) =>
+            item.id === product.id || item.name === product.name
+              ? { ...item, image_url: uploadedUrl }
+              : item
+          )
+          localStorage.setItem('legacy-admin-products', JSON.stringify(updated))
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    const targetUrl = buildWhatsAppRedirectUrl(product, finalImgUrl, baseOrigin)
+    if (waWindow) {
+      waWindow.location.href = targetUrl
+    } else {
+      window.location.href = targetUrl
+    }
+    return
+  }
+
+  const publicImageUrl =
+    rawImg.startsWith('http://') || rawImg.startsWith('https://')
       ? rawImg
       : `${baseOrigin}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`
 
-  const sharePageUrl = `${baseOrigin}/saree?name=${encodeURIComponent(product.name)}&category=${encodeURIComponent(product.category || '')}&colour=${encodeURIComponent(product.colour || '')}&img=${encodeURIComponent(publicImageUrl)}`
-
-  const lines = [
-    sharePageUrl,
-    '',
-    "Hello! What's the price of this saree?",
-    `Saree: ${product.name} (${product.category} · ${product.colour})`,
-  ]
-
-  window.open(
-    `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`,
-    '_blank',
-    'noopener,noreferrer'
-  )
+  const targetUrl = buildWhatsAppRedirectUrl(product, publicImageUrl, baseOrigin)
+  window.open(targetUrl, '_blank', 'noopener,noreferrer')
 }
 
 function ProductCard({ product, index, onAdd, onToggleWishlist, isWishlisted }) {

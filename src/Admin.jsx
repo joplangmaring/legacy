@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { BRAND_LOGO, BRAND_FAVICON } from './brandLogo'
+import { uploadImageToPublicUrl } from './lib/imageUpload'
 
 function BrandMark({ showTagline = true, subtitle = 'by Jenifer' }) {
   return (
@@ -204,8 +205,32 @@ export default function Admin() {
     setFetching(true)
 
     if (!supabase || session.isLocal) {
-      setProducts(getLocalProducts())
+      const localItems = getLocalProducts()
+      setProducts(localItems)
       setFetching(false)
+
+      // Automatically upgrade any existing data: images to public HTTPS URLs
+      const needsUpgrade = localItems.some((item) => item.image_url?.startsWith('data:'))
+      if (needsUpgrade) {
+        ;(async () => {
+          let changed = false
+          const upgraded = await Promise.all(
+            localItems.map(async (item) => {
+              if (item.image_url?.startsWith('data:')) {
+                const pubUrl = await uploadImageToPublicUrl(item.image_url, item.name)
+                if (pubUrl && !pubUrl.startsWith('data:')) {
+                  changed = true
+                  return { ...item, image_url: pubUrl }
+                }
+              }
+              return item
+            })
+          )
+          if (changed) {
+            saveLocalProducts(upgraded)
+          }
+        })()
+      }
       return
     }
 
@@ -461,26 +486,21 @@ export default function Admin() {
       const useLocal = !supabase || session?.isLocal
       let imageUrl = editingProduct?.image_url || ''
 
-      // Upload new image if selected
+      // Upload new image if selected (always generate a public HTTPS URL so WhatsApp previews show this exact saree image)
       if (imageFile) {
-        if (useLocal) {
-          imageUrl = await fileToDataUrl(imageFile)
-        } else {
-          const extension = imageFile.name.split('.').pop()?.toLowerCase() || 'jpg'
-          const imagePath = `${session.user.id}/${crypto.randomUUID()}.${extension}`
-
-          const { error: uploadError } = await supabase.storage
-            .from('saree-images')
-            .upload(imagePath, imageFile, { upsert: false })
-
-          if (uploadError) throw uploadError
-
-          const { data: publicUrlData } = supabase.storage
-            .from('saree-images')
-            .getPublicUrl(imagePath)
-
-          imageUrl = publicUrlData.publicUrl
-        }
+        imageUrl = await uploadImageToPublicUrl(
+          imageFile,
+          form.name,
+          !useLocal ? supabase : null,
+          session?.user?.id
+        )
+      } else if (imageUrl && imageUrl.startsWith('data:')) {
+        imageUrl = await uploadImageToPublicUrl(
+          imageUrl,
+          form.name,
+          !useLocal ? supabase : null,
+          session?.user?.id
+        )
       }
 
       const numericPrice =
