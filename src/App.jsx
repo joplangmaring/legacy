@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { BRAND_LOGO, BRAND_FAVICON } from './brandLogo'
+import { CookieConsent, CookieSettingsButton } from './CookieConsent'
 import { uploadImageToPublicUrl, copySareeImageToClipboard, needsPublicUpload } from './lib/imageUpload'
 
 const DEMO_PRODUCTS = [
@@ -81,12 +82,6 @@ const DEMO_PRODUCTS = [
 ]
 
 const categories = ['All', 'Kanjivaram', 'Handloom', 'Chanderi', 'Tissue']
-const priceFilters = [
-  { id: 'all', label: 'All Prices' },
-  { id: 'under8k', label: 'Under ₹8,000' },
-  { id: '8k-12k', label: '₹8,000 – ₹12,000' },
-  { id: 'above12k', label: 'Above ₹12,000' },
-]
 const WHATSAPP_NUMBER = '918015019220'
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
@@ -442,7 +437,7 @@ function App() {
           <div className="hero-panoramic-backdrop">
             <img
               src="/hero-saree.png"
-              alt="Model wearing a garnet silk saree in an architectural interior"
+              alt="Ivory and garnet silk saree arranged with antique brass decor against a deep teal backdrop"
               className="hero-panoramic-img"
             />
             <div className="hero-panoramic-overlay" />
@@ -495,7 +490,7 @@ function App() {
                 <b>02</b>
                 <div>
                   <strong>Transparent craft stories</strong>
-                  <p>Authentic weaver heritage, certified silk marks, and genuine antique zari.</p>
+                  <p>Clear product descriptions with material, colour, and care details where available.</p>
                 </div>
               </div>
               <div className="manifesto-pillar-card">
@@ -621,6 +616,11 @@ function App() {
             <h4>Care & Info</h4>
             <a href="#story">Our story</a>
             <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer">WhatsApp Support</a>
+            <a href="/privacy-policy">Privacy policy</a>
+            <a href="/terms">Terms & conditions</a>
+            <a href="/cookie-policy">Cookie policy</a>
+            <a href="/accessibility">Accessibility</a>
+            <CookieSettingsButton />
           </div>
           <div className="social">
             <h4>Follow the drape</h4>
@@ -628,8 +628,10 @@ function App() {
             <p className="footer-whatsapp-note">Support: +91 80150 19220</p>
           </div>
         </div>
-        <p className="copyright">© {new Date().getFullYear()} Legacy Fashion. Crafted with care in India. All sales final.</p>
+        <p className="copyright">© {new Date().getFullYear()} Legacy Fashion by Jenifer. Product and consumer rights are governed by applicable law.</p>
       </footer>
+
+      <CookieConsent />
 
       {/* Floating WhatsApp Quick Action Button for Mobile & Desktop */}
       <a
@@ -759,13 +761,15 @@ function WhatsAppIcon({ size = 22 }) {
 }
 
 function buildWhatsAppRedirectUrl(product, publicImageUrl, baseOrigin) {
-  const sharePageUrl = `${baseOrigin}/saree?name=${encodeURIComponent(product.name)}&category=${encodeURIComponent(product.category || '')}&colour=${encodeURIComponent(product.colour || '')}&img=${encodeURIComponent(publicImageUrl)}`
+  const productKey = product.slug || product.id || product.name
+  const sharePageUrl = `${baseOrigin}/saree?product=${encodeURIComponent(productKey)}&name=${encodeURIComponent(product.name)}&category=${encodeURIComponent(product.category || '')}&colour=${encodeURIComponent(product.colour || '')}&img=${encodeURIComponent(publicImageUrl)}`
 
   const lines = [
-    sharePageUrl,
+    publicImageUrl,
     '',
     "Hello! What's the price of this saree?",
     `Saree: ${product.name} (${product.category || ''}${product.colour ? ` · ${product.colour}` : ''})`,
+    `Product page: ${sharePageUrl}`,
   ]
 
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`
@@ -787,10 +791,12 @@ async function shareProductOnWhatsApp(product) {
   if (needsPublicUpload(rawImg)) {
     const waWindow = window.open('about:blank', '_blank')
     const uploadedUrl = await uploadImageToPublicUrl(rawImg, product.name, supabase)
-    const finalImgUrl =
-      uploadedUrl && !needsPublicUpload(uploadedUrl)
-        ? uploadedUrl
-        : `${baseOrigin}/hero-saree.png`
+    if (!uploadedUrl || needsPublicUpload(uploadedUrl)) {
+      if (waWindow) waWindow.close()
+      window.alert('This product image is not publicly available yet. Please upload it again from the admin portal.')
+      return
+    }
+    const finalImgUrl = uploadedUrl
 
     if (uploadedUrl && !needsPublicUpload(uploadedUrl)) {
       product.image_url = uploadedUrl
@@ -924,8 +930,6 @@ function SearchDrawer({ open, onClose, products, onAdd, onToggleWishlist, wishli
     if (open) {
       const timer = setTimeout(() => inputRef.current?.focus(), 120)
       return () => clearTimeout(timer)
-    } else {
-      setTerm('')
     }
   }, [open])
 

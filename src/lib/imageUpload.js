@@ -68,6 +68,7 @@ export async function uploadImageToPublicUrl(
   supabaseClient = null,
   userId = 'public'
 ) {
+  void nameHint
   if (
     typeof fileOrDataUrl === 'string' &&
     (fileOrDataUrl.startsWith('https://') || fileOrDataUrl.startsWith('http://')) &&
@@ -76,22 +77,16 @@ export async function uploadImageToPublicUrl(
     return fileOrDataUrl
   }
 
-  const cleanSlug =
-    String(nameHint || 'saree')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '') || 'saree'
-  const filename = `${cleanSlug}-${Date.now().toString().slice(-6)}.jpg`
-
-  const { blob, dataUrl } = await compressToJpeg(fileOrDataUrl)
-
-  // 1. Try Supabase Storage first if configured
-  if (supabaseClient && blob) {
+  // Preserve the original file bytes and MIME type in Supabase. Drawing every upload
+  // through a JPEG canvas stripped colour profiles and could visibly shift saree colours.
+  if (supabaseClient && fileOrDataUrl instanceof Blob) {
     try {
-      const storagePath = `${userId || 'public'}/${crypto.randomUUID()}.jpg`
+      const mimeType = fileOrDataUrl.type || 'image/jpeg'
+      const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg'
+      const storagePath = `${userId || 'public'}/${crypto.randomUUID()}.${extension}`
       const { error: uploadError } = await supabaseClient.storage
         .from('saree-images')
-        .upload(storagePath, blob, { contentType: 'image/jpeg', upsert: false })
+        .upload(storagePath, fileOrDataUrl, { contentType: mimeType, upsert: false })
 
       if (!uploadError) {
         const { data: publicUrlData } = supabaseClient.storage
@@ -101,31 +96,15 @@ export async function uploadImageToPublicUrl(
           return publicUrlData.publicUrl
         }
       }
-    } catch {
-      // Fall through to public image host
+      throw uploadError || new Error('The image upload did not return a public URL.')
+    } catch (error) {
+      throw new Error(error?.message || 'Could not upload the original product image.')
     }
   }
 
-  // 2. Upload via Vercel serverless /api/upload endpoint (Freeimage.host iili.io / Catbox)
-  for (const endpoint of ['/api/upload', 'https://legacyfashion.online/api/upload']) {
-    try {
-      const apiRes = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageBase64: dataUrl, filename }),
-      })
-      if (apiRes.ok) {
-        const apiData = await apiRes.json()
-        if (apiData?.url && apiData.url.startsWith('https://')) {
-          return apiData.url
-        }
-      }
-    } catch {
-      // Continue
-    }
-  }
-
-  // 3. Fallback to compressed dataUrl if completely offline
+  // Legacy/offline data can still render locally, but it is never sent to an
+  // unaffiliated public image host. Production admin uploads require Supabase.
+  const { dataUrl } = await compressToJpeg(fileOrDataUrl)
   return dataUrl
 }
 

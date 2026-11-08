@@ -15,10 +15,6 @@ export default function handler(req, res) {
     ? String(img)
     : `https://legacyfashion.online${String(img).startsWith('/') ? '' : '/'}${String(img)}`
 
-  // Always proxy & compress through wsrv.nl to a <80KB 600px JPEG so WhatsApp's crawler
-  // always renders the rich image preview card reliably.
-  const optimizedOgImage = `https://wsrv.nl/?url=${encodeURIComponent(rawImgUrl)}&w=600&output=jpg&q=82`
-
   const redirectTarget = `/?saree=${encodeURIComponent(safeTitle)}&category=${encodeURIComponent(safeCategory)}&colour=${encodeURIComponent(safeColour)}&img=${encodeURIComponent(rawImgUrl)}#collection`
 
   const html = `<!doctype html>
@@ -31,15 +27,12 @@ export default function handler(req, res) {
     <meta property="og:site_name" content="Legacy Fashion" />
     <meta property="og:title" content="${safeTitle} — What's the price?" />
     <meta property="og:description" content="${safeSub || 'Handpicked Indian Saree'} · Legacy Fashion" />
-    <meta property="og:image" content="${optimizedOgImage}" />
-    <meta property="og:image:secure_url" content="${optimizedOgImage}" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="600" />
-    <meta property="og:image:height" content="750" />
+    <meta property="og:image" content="${rawImgUrl}" />
+    <meta property="og:image:secure_url" content="${rawImgUrl}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${safeTitle} — What's the price?" />
     <meta name="twitter:description" content="${safeSub || 'Handpicked Indian Saree'}" />
-    <meta name="twitter:image" content="${optimizedOgImage}" />
+    <meta name="twitter:image" content="${rawImgUrl}" />
     <script>
       window.location.replace(${JSON.stringify(redirectTarget)});
     </script>
@@ -55,6 +48,6 @@ export default function handler(req, res) {
 </html>`
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
-  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600')
+  res.setHeader('Cache-Control', 'no-store')
   res.status(200).send(html)
 }
