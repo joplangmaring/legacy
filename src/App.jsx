@@ -169,6 +169,72 @@ function App() {
     }
   }, [])
 
+  // Dynamic SEO title & Product Catalog JSON-LD structured data
+  useEffect(() => {
+    document.title =
+      category === 'All'
+        ? 'Legacy Fashion by Jenifer | Pure Kanjivaram, Handloom, Chanderi & Tissue Silk Sarees Online India'
+        : `${category} Silk Sarees Online | Legacy Fashion by Jenifer`
+  }, [category])
+
+  useEffect(() => {
+    if (!products.length) return
+    let script = document.getElementById('dynamic-catalog-jsonld')
+    if (!script) {
+      script = document.createElement('script')
+      script.id = 'dynamic-catalog-jsonld'
+      script.type = 'application/ld+json'
+      document.head.appendChild(script)
+    }
+
+    const itemList = {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Legacy Fashion by Jenifer Saree Catalog',
+      itemListElement: products.map((p, idx) => {
+        const img =
+          p.image_url && p.image_url.startsWith('http')
+            ? p.image_url
+            : 'https://legacyfashion.online/hero-saree.png'
+        return {
+          '@type': 'ListItem',
+          position: idx + 1,
+          item: {
+            '@type': 'Product',
+            name: p.name,
+            image: img,
+            description:
+              p.description ||
+              `${p.name} — authentic ${p.category} saree in ${p.colour} by Legacy Fashion by Jenifer.`,
+            category: `${p.category} Saree`,
+            color: p.colour,
+            material: p.material || 'Pure Silk',
+            brand: {
+              '@type': 'Brand',
+              name: 'Legacy Fashion by Jenifer',
+            },
+            offers: {
+              '@type': 'Offer',
+              url: 'https://legacyfashion.online/#collection',
+              priceCurrency: 'INR',
+              price: Number(p.price) || 9990,
+              availability:
+                Number(p.stock) > 0
+                  ? 'https://schema.org/InStock'
+                  : 'https://schema.org/OutOfStock',
+              seller: {
+                '@type': 'Organization',
+                name: 'Legacy Fashion by Jenifer',
+              },
+            },
+          },
+        }
+      }),
+    }
+
+    script.textContent = JSON.stringify(itemList)
+  }, [products])
+
   useEffect(() => localStorage.setItem('legacy-cart', JSON.stringify(cart)), [cart])
   useEffect(() => localStorage.setItem('legacy-wishlist', JSON.stringify(wishlist)), [wishlist])
   useEffect(() => {
@@ -564,6 +630,50 @@ function App() {
   )
 }
 
+function WhatsAppIcon({ size = 22 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.83-.11-.42-.13-.97-.31-1.66-.61-2.92-1.26-4.82-4.21-4.97-4.41-.15-.2-1.19-1.58-1.19-3.01 0-1.43.75-2.13 1.01-2.42.27-.29.59-.36.79-.36.2 0 .4.002.57.01.18.01.43-.07.67.51.24.59.82 2.01.89 2.16.07.15.12.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.02 1.12.99 2.06 1.3 2.35 1.45.29.15.46.13.63-.07.17-.2.73-.85.93-1.14.2-.29.39-.24.66-.15.27.1 1.71.81 2 .95.29.15.49.22.56.34.07.13.07.72-.17 1.4z" />
+    </svg>
+  )
+}
+
+function shareProductOnWhatsApp(product) {
+  const rawImg = product.image_url || '/hero-saree.png'
+
+  const baseOrigin =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? 'https://legacyfashion.online'
+      : window.location.origin
+
+  const publicImageUrl = rawImg.startsWith('data:')
+    ? `${baseOrigin}/hero-saree.png`
+    : rawImg.startsWith('http://') || rawImg.startsWith('https://')
+      ? rawImg
+      : `${baseOrigin}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`
+
+  const sharePageUrl = `${baseOrigin}/saree?name=${encodeURIComponent(product.name)}&category=${encodeURIComponent(product.category || '')}&colour=${encodeURIComponent(product.colour || '')}&img=${encodeURIComponent(publicImageUrl)}`
+
+  const lines = [
+    sharePageUrl,
+    '',
+    "Hello! What's the price of this saree?",
+    `Saree: ${product.name} (${product.category} · ${product.colour})`,
+  ]
+
+  window.open(
+    `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`,
+    '_blank',
+    'noopener,noreferrer'
+  )
+}
+
 function ProductCard({ product, index, onAdd, onToggleWishlist, isWishlisted }) {
   return (
     <article className={`product-card card-${index % 4}`}>
@@ -577,16 +687,25 @@ function ProductCard({ product, index, onAdd, onToggleWishlist, isWishlisted }) 
         >
           <Heart fill={isWishlisted ? 'var(--wine)' : 'none'} color={isWishlisted ? 'var(--wine)' : 'currentColor'} />
         </button>
-        <button className="quick-add" onClick={() => onAdd(product)}><ShoppingBag /> Add to bag</button>
+        <button className="quick-add" onClick={() => onAdd(product)}>
+          <ShoppingBag /> Add to bag
+        </button>
       </div>
       <div className="product-meta">
         <div>
           <p>{product.category} · {product.colour}</p>
           <h3>{product.name}</h3>
         </div>
-        <strong>{money.format(product.price)}</strong>
+        <button
+          type="button"
+          className="product-whatsapp-icon-btn"
+          onClick={() => shareProductOnWhatsApp(product)}
+          aria-label={`Ask price for ${product.name} on WhatsApp`}
+          title="What's the price?"
+        >
+          <WhatsAppIcon size={20} />
+        </button>
       </div>
-      <p className="material">{product.material}</p>
       <button className="mobile-add-btn" onClick={() => onAdd(product)}>
         <ShoppingBag size={14} /> Add to Bag
       </button>
@@ -621,7 +740,7 @@ function WishlistDrawer({ open, onClose, wishlist, onMoveToCart, onRemove }) {
                 <div className="cart-details">
                   <p>{item.category} · {item.colour}</p>
                   <h3>{item.name}</h3>
-                  <strong>{money.format(item.price)}</strong>
+                  <strong>{Number(item.price) > 1 ? money.format(item.price) : 'Price on request'}</strong>
                   <div className="wishlist-item-actions">
                     <button className="move-to-cart-btn" onClick={() => onMoveToCart(item)}>
                       <ShoppingBag size={13} /> Move to Bag
@@ -730,10 +849,8 @@ function SearchDrawer({ open, onClose, products, onAdd, onToggleWishlist, wishli
                   <div className="search-item-info">
                     <span className="search-item-tag">{item.category} · {item.colour}</span>
                     <h4>{item.name}</h4>
-                    <p className="search-item-material">{item.material}</p>
-                    <strong className="search-item-price">{money.format(item.price)}</strong>
                   </div>
-                  <div className="search-item-actions">
+                  <div className="search-item-actions" style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <button
                       className="search-add-bag-btn"
                       onClick={() => onAdd(item)}
@@ -747,6 +864,16 @@ function SearchDrawer({ open, onClose, products, onAdd, onToggleWishlist, wishli
                       aria-label="Save to wishlist"
                     >
                       <Heart size={15} fill={isSaved ? 'var(--wine)' : 'none'} color={isSaved ? 'var(--wine)' : 'currentColor'} />
+                    </button>
+                    <button
+                      type="button"
+                      className="product-whatsapp-icon-btn"
+                      style={{ width: 30, height: 30 }}
+                      onClick={() => shareProductOnWhatsApp(item)}
+                      title="What's the price?"
+                      aria-label={`Ask price for ${item.name} on WhatsApp`}
+                    >
+                      <WhatsAppIcon size={15} />
                     </button>
                   </div>
                 </div>
@@ -769,13 +896,13 @@ function CartDrawer({ open, onClose, cart, total, onChange }) {
           {!cart.length ? <div className="empty-cart"><ShoppingBag /><h3>Your bag is waiting.</h3><p>Discover a saree made to be remembered.</p><button onClick={onClose}>Explore the collection</button></div> : cart.map((item) => (
             <div className="cart-item" key={item.id}>
               <img src={item.image_url || '/hero-saree.png'} alt="" />
-              <div className="cart-details"><p>{item.category}</p><h3>{item.name}</h3><strong>{money.format(item.price)}</strong><div className="quantity"><button onClick={() => onChange(item.id, -1)} aria-label="Decrease quantity">{item.quantity === 1 ? <Trash2 /> : <Minus />}</button><span>{item.quantity}</span><button onClick={() => onChange(item.id, 1)} aria-label="Increase quantity"><Plus /></button></div></div>
+              <div className="cart-details"><p>{item.category}</p><h3>{item.name}</h3><strong>{Number(item.price) > 1 ? money.format(item.price) : 'Price on request'}</strong><div className="quantity"><button onClick={() => onChange(item.id, -1)} aria-label="Decrease quantity">{item.quantity === 1 ? <Trash2 /> : <Minus />}</button><span>{item.quantity}</span><button onClick={() => onChange(item.id, 1)} aria-label="Increase quantity"><Plus /></button></div></div>
             </div>
           ))}
         </div>
-        {!!cart.length && <div className="drawer-foot"><div><span>Subtotal</span><strong>{money.format(total)}</strong></div><p>Shipping and taxes are calculated at checkout.</p><p className="no-return-notice">⚠️ All sales are final. No returns or exchanges once an order is placed.</p><button className="checkout" onClick={() => {
-          const lines = cart.map(item => `• ${item.name} ×${item.quantity} — ${money.format(item.price * item.quantity)}`).join('\n')
-          const msg = `Hello! I'd like to place an order from Legacy Fashion:\n\n${lines}\n\nTotal: ${money.format(total)}\n\nPlease confirm availability and delivery details.`
+        {!!cart.length && <div className="drawer-foot"><div><span>Subtotal</span><strong>{total > cart.length ? money.format(total) : 'Price on request'}</strong></div><p>Shipping and taxes are calculated at checkout.</p><p className="no-return-notice">⚠️ All sales are final. No returns or exchanges once an order is placed.</p><button className="checkout" onClick={() => {
+          const lines = cart.map(item => `• ${item.name} ×${item.quantity}${Number(item.price) > 1 ? ` — ${money.format(item.price * item.quantity)}` : ''}`).join('\n')
+          const msg = `Hello! I'd like to place an order from Legacy Fashion:\n\n${lines}\n\n${total > cart.length ? `Total: ${money.format(total)}\n\n` : ''}Please confirm availability, pricing, and delivery details.`
           window.open(`https://wa.me/918015019220?text=${encodeURIComponent(msg)}`, '_blank')
         }}>Continue to checkout <ArrowRight /></button><small><LockKeyhole /> Secure checkout</small></div>}
       </aside>
@@ -815,8 +942,14 @@ function SellerStudio({ open, onClose, onPublished }) {
       if (uploadError) throw uploadError
       const { data: publicUrl } = supabase.storage.from('saree-images').getPublicUrl(imagePath)
       const slug = `${form.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${Date.now().toString().slice(-5)}`
-      const payload = { ...form, slug, price: Number(form.price), stock: Number(form.stock), image_url: publicUrl.publicUrl, owner_id: session.user.id, is_active: true }
-      const { data, error } = await supabase.from('products').insert(payload).select().single()
+      const numericPrice = form.price !== '' && form.price !== null && form.price !== undefined && Number(form.price) > 0 ? Number(form.price) : 0
+      const payload = { ...form, slug, price: numericPrice, stock: Number(form.stock), image_url: publicUrl.publicUrl, owner_id: session.user.id, is_active: true }
+      let { data, error } = await supabase.from('products').insert(payload).select().single()
+      if (error && numericPrice === 0) {
+        const retryRes = await supabase.from('products').insert({ ...payload, price: 1 }).select().single()
+        data = retryRes.data
+        error = retryRes.error
+      }
       if (error) throw error
       onPublished(data)
       setForm({ name: '', price: '', category: 'Kanjivaram', colour: '', material: '', description: '', stock: '1', featured: false }); setImage(null); onClose()
@@ -837,7 +970,7 @@ function SellerStudio({ open, onClose, onPublished }) {
           <form onSubmit={signIn} className="auth-form"><p>Enter your approved seller email. We’ll send you a password-free sign-in link.</p><label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Please enter your email" required /></label><button className="form-submit" disabled={busy}>{busy ? <LoaderCircle /> : 'Send secure link'} <ArrowRight /></button>{message && <p className="form-message">{message}</p>}</form>
         ) : (
           <form onSubmit={publish} className="product-form">
-            <div className="form-row"><label>Saree name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label><label>Price (₹)<input type="number" min="1" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required /></label></div>
+            <div className="form-row"><label>Saree name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label><label>Price (₹) (Optional)<input type="number" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="Optional" /></label></div>
             <div className="form-row"><label>Weave<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>{categories.slice(1).map((item) => <option key={item}>{item}</option>)}</select></label><label>Colour<input value={form.colour} onChange={(e) => setForm({ ...form, colour: e.target.value })} required /></label></div>
             <div className="form-row"><label>Material<input value={form.material} onChange={(e) => setForm({ ...form, material: e.target.value })} required /></label><label>Stock<input type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} required /></label></div>
             <label>Description<textarea rows="3" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required /></label>

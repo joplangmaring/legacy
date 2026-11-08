@@ -168,6 +168,12 @@ export default function Admin() {
       appleIcon.href = BRAND_LOGO
     }
 
+    document.title = 'Admin Portal — Legacy Fashion'
+    let robotsMeta = document.querySelector("meta[name='robots']")
+    if (robotsMeta) {
+      robotsMeta.setAttribute('content', 'noindex, nofollow')
+    }
+
     localStorage.removeItem(LOCAL_SESSION_KEY)
     localStorage.removeItem('admin_auth_in_progress')
     setSession(null)
@@ -304,7 +310,7 @@ export default function Admin() {
     setEditingProduct(product)
     setForm({
       name: product.name || '',
-      price: String(product.price ?? ''),
+      price: product.price && Number(product.price) > 1 ? String(product.price) : '',
       category: product.category || 'Kanjivaram',
       colour: product.colour || '',
       material: product.material || '',
@@ -477,10 +483,13 @@ export default function Admin() {
         }
       }
 
+      const numericPrice =
+        form.price !== '' && Number(form.price) > 0 ? Number(form.price) : 0
+
       if (editingProduct) {
         const updatePayload = {
           name: form.name,
-          price: Number(form.price),
+          price: numericPrice,
           category: form.category,
           colour: form.colour,
           material: form.material,
@@ -497,12 +506,23 @@ export default function Admin() {
           setToast(`"${updatedItem.name}" updated successfully!`)
           resetForm()
         } else {
-          const { data: updated, error: updateError } = await supabase
+          let { data: updated, error: updateError } = await supabase
             .from('products')
             .update(updatePayload)
             .eq('id', editingProduct.id)
             .select()
             .single()
+
+          if (updateError && numericPrice === 0) {
+            const retry = await supabase
+              .from('products')
+              .update({ ...updatePayload, price: 1 })
+              .eq('id', editingProduct.id)
+              .select()
+              .single()
+            updated = retry.data
+            updateError = retry.error
+          }
 
           if (updateError) throw updateError
 
@@ -517,7 +537,7 @@ export default function Admin() {
         const payload = {
           ...form,
           slug,
-          price: Number(form.price),
+          price: numericPrice,
           stock: Number(form.stock),
           image_url: imageUrl,
           owner_id: session.user.id,
@@ -530,11 +550,21 @@ export default function Admin() {
           setToast(`"${inserted.name}" published successfully!`)
           resetForm()
         } else {
-          const { data: inserted, error: insertError } = await supabase
+          let { data: inserted, error: insertError } = await supabase
             .from('products')
             .insert(payload)
             .select()
             .single()
+
+          if (insertError && numericPrice === 0) {
+            const retry = await supabase
+              .from('products')
+              .insert({ ...payload, price: 1 })
+              .select()
+              .single()
+            inserted = retry.data
+            insertError = retry.error
+          }
 
           if (insertError) throw insertError
 
@@ -1107,14 +1137,13 @@ export default function Admin() {
                         />
                       </label>
                       <label>
-                        Price (₹)
+                        Price (₹) (Optional)
                         <input
                           type="number"
-                          min="1"
+                          min="0"
                           value={form.price}
                           onChange={(e) => setForm({ ...form, price: e.target.value })}
-                          placeholder="12990"
-                          required
+                          placeholder="Optional (e.g. 12990)"
                         />
                       </label>
                     </div>
@@ -1360,7 +1389,9 @@ export default function Admin() {
                             <div className="admin-product-meta">
                               <span className="badge">{item.category}</span>
                               <span>{item.colour}</span>
-                              <span className="price">{money.format(item.price)}</span>
+                              <span className="price">
+                                {Number(item.price) > 1 ? money.format(item.price) : 'Price on request'}
+                              </span>
                               <div className="admin-inline-stock">
                                 <button
                                   type="button"

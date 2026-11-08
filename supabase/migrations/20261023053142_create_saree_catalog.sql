@@ -4,7 +4,7 @@ create table public.products (
   name text not null check (char_length(name) between 2 and 120),
   slug text not null unique check (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'),
   description text not null check (char_length(description) between 10 and 1200),
-  price numeric(12, 2) not null check (price > 0),
+  price numeric(12, 2) default 0 check (price >= 0),
   category text not null check (category in ('Kanjivaram', 'Handloom', 'Chanderi', 'Tissue')),
   colour text not null check (char_length(colour) between 2 and 60),
   material text not null check (char_length(material) between 2 and 100),

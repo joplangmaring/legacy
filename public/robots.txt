@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /admin
 
-Sitemap: https://legacy-two-cyan.vercel.app/sitemap.xml
+Sitemap: https://legacyfashion.online/sitemap.xml
+Host: https://legacyfashion.online
