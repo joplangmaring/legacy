@@ -2424,3 +2424,172 @@ body:has(.consent-banner) .floating-whatsapp-btn {
     bottom: 146px;
   }
 }
+
+
+/* ==========================================================================
+   Shared Product Preview Modal (Editorial split layout)
+   ========================================================================== */
+.shared-modal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(860px, calc(100% - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  background: var(--paper);
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  animation: shared-in .35s ease both;
+}
+
+@keyframes shared-in {
+  from { opacity: 0; transform: translate(-50%, -46%); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+.shared-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+
+.shared-close:hover {
+  background: var(--wine-deep);
+  color: #ffffff;
+}
+
+.shared-media {
+  background: var(--cream);
+  min-height: 100%;
+}
+
+.shared-media img {
+  width: 100%;
+  height: 100%;
+  min-height: 460px;
+  object-fit: cover;
+}
+
+.shared-info {
+  padding: clamp(32px, 4vw, 52px) clamp(26px, 3.5vw, 46px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+}
+
+.shared-eyebrow {
+  margin: 0 0 12px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--wine);
+}
+
+.shared-eyebrow span {
+  color: #6a828e;
+  font-weight: 600;
+}
+
+.shared-info h2 {
+  margin: 0;
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+  font-size: clamp(32px, 3.6vw, 44px);
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.shared-price {
+  margin: 14px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--wine);
+}
+
+.shared-material {
+  margin: 10px 0 0;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 17px;
+  color: #4b6873;
+}
+
+.shared-desc {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #526f78;
+}
+
+.shared-rule {
+  height: 1px;
+  background: var(--line);
+  margin: 26px 0 22px;
+}
+
+.shared-add-btn {
+  width: 100%;
+  height: 50px;
+  border: 0;
+  background: var(--wine-deep);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .2s ease;
+}
+
+.shared-add-btn:hover {
+  background: var(--wine);
+}
+
+.shared-continue {
+  margin-top: 14px;
+  align-self: center;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.shared-continue:hover {
+  color: var(--wine);
+}
+
+@media (max-width: 720px) {
+  .shared-modal {
+    grid-template-columns: 1fr;
+    width: min(440px, calc(100% - 24px));
+  }
+  .shared-media img {
+    min-height: 0;
+    height: 300px;
+  }
+  .shared-info {
+    padding: 26px 22px 24px;
+  }
+}

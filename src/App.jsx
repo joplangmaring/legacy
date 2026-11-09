@@ -766,79 +766,59 @@ function App() {
         onOpenWishlist={() => setWishlistOpen(true)}
         wishlistCount={wishlist.length}
       />
-      {sharedSaree && (
-        <div className="modal-overlay open" aria-hidden="false">
-          <button
-            className="overlay-scrim"
-            onClick={() => {
-              setSharedSaree(null)
-              window.history.replaceState({}, '', window.location.pathname)
-            }}
-            aria-label="Close saree preview"
-          />
-          <section className="studio-modal" style={{ maxWidth: 440, textAlign: 'center' }}>
-            <button
-              className="icon-button modal-close"
-              aria-label="Close saree preview"
-              onClick={() => {
-                setSharedSaree(null)
-                window.history.replaceState({}, '', window.location.pathname)
-              }}
-            >
-              <X />
-            </button>
-            <img
-              src={sharedSaree.image_url}
-              alt={sharedSaree.name}
-              style={{
-                width: '100%',
-                maxHeight: 420,
-                objectFit: 'cover',
-                borderRadius: 12,
-                marginBottom: 14,
-              }}
-            />
-            <p className="eyebrow" style={{ justifyContent: 'center', marginBottom: 4 }}>
-              {sharedSaree.category}
-              {sharedSaree.colour ? ` · ${sharedSaree.colour}` : ''}
-            </p>
-            <h2 style={{ marginBottom: 14 }}>{sharedSaree.name}</h2>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-              <button
-                type="button"
-                className="form-submit"
-                style={{ marginTop: 0 }}
-                onClick={() => {
-                  const matched =
-                    products.find((p) => p.name === sharedSaree.name) || {
-                      id: `shared-${sharedSaree.name}`,
-                      name: sharedSaree.name,
-                      category: sharedSaree.category,
-                      colour: sharedSaree.colour,
-                      price: 0,
-                      image_url: sharedSaree.image_url,
-                    }
-                  addToCart(matched)
-                  setSharedSaree(null)
-                  window.history.replaceState({}, '', window.location.pathname)
-                }}
-              >
-                <ShoppingBag size={16} /> Add to Bag
+      {sharedSaree && (() => {
+        const closeShared = () => {
+          setSharedSaree(null)
+          window.history.replaceState({}, '', window.location.pathname)
+        }
+        const matched =
+          products.find((p) => p.name === sharedSaree.name) || {
+            id: `shared-${sharedSaree.name}`,
+            name: sharedSaree.name,
+            category: sharedSaree.category,
+            colour: sharedSaree.colour,
+            price: 0,
+            image_url: sharedSaree.image_url,
+          }
+        const hasPrice = Number(matched.price) > 1
+        return (
+          <div className="modal-overlay open" aria-hidden="false">
+            <button className="overlay-scrim" onClick={closeShared} aria-label="Close preview" />
+            <section className="shared-modal" role="dialog" aria-modal="true" aria-labelledby="shared-title">
+              <button type="button" className="shared-close" aria-label="Close preview" onClick={closeShared}>
+                <X size={18} />
               </button>
-              <button
-                type="button"
-                className="product-whatsapp-icon-btn"
-                style={{ width: 46, height: 46, flexShrink: 0 }}
-                onClick={() => shareProductOnWhatsApp(sharedSaree)}
-                title="Ask price on WhatsApp"
-                aria-label={`Ask price for ${sharedSaree.name} on WhatsApp`}
-              >
-                <WhatsAppIcon size={22} />
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
+              <div className="shared-media">
+                <img src={sharedSaree.image_url} alt={sharedSaree.name} />
+              </div>
+              <div className="shared-info">
+                <p className="shared-eyebrow">
+                  {sharedSaree.category}
+                  {sharedSaree.colour ? <span> · {sharedSaree.colour}</span> : null}
+                </p>
+                <h2 id="shared-title">{sharedSaree.name}</h2>
+                {hasPrice && <p className="shared-price">{money.format(matched.price)}</p>}
+                {matched.material && <p className="shared-material">{matched.material}</p>}
+                {matched.description && <p className="shared-desc">{matched.description}</p>}
+                <div className="shared-rule" />
+                <button
+                  type="button"
+                  className="shared-add-btn"
+                  onClick={() => {
+                    addToCart(matched)
+                    closeShared()
+                  }}
+                >
+                  <ShoppingBag size={16} /> Add to Bag
+                </button>
+                <button type="button" className="shared-continue" onClick={closeShared}>
+                  Continue browsing
+                </button>
+              </div>
+            </section>
+          </div>
+        )
+      })()}
       {toast && <div className="toast"><Check /> {toast}</div>}
     </div>
   )
