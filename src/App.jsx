@@ -229,12 +229,13 @@ function App() {
     const params = new URLSearchParams(window.location.search)
     const name = params.get('saree') || params.get('name')
     const img = params.get('img')
-    if (name && img) {
+    if (name) {
       return {
         name,
+        product: params.get('product') || '',
         category: params.get('category') || 'Handcrafted Weave',
         colour: params.get('colour') || '',
-        image_url: img,
+        image_url: img || '',
       }
     }
     return null
@@ -772,7 +773,11 @@ function App() {
           window.history.replaceState({}, '', window.location.pathname)
         }
         const matched =
-          products.find((p) => p.name === sharedSaree.name) || {
+          products.find(
+            (p) =>
+              (sharedSaree.product && (p.slug === sharedSaree.product || String(p.id) === sharedSaree.product)) ||
+              p.name === sharedSaree.name
+          ) || {
             id: `shared-${sharedSaree.name}`,
             name: sharedSaree.name,
             category: sharedSaree.category,
@@ -842,13 +847,11 @@ function WhatsAppIcon({ size = 22 }) {
   )
 }
 
-function buildWhatsAppRedirectUrl(product, publicImageUrl, baseOrigin) {
+function buildWhatsAppRedirectUrl(product, _publicImageUrl, baseOrigin) {
   const productKey = product.slug || product.id || product.name
-  const sharePageUrl = `${baseOrigin}/saree?product=${encodeURIComponent(productKey)}&name=${encodeURIComponent(product.name)}&category=${encodeURIComponent(product.category || '')}&colour=${encodeURIComponent(product.colour || '')}&img=${encodeURIComponent(publicImageUrl)}`
+  const sharePageUrl = `${baseOrigin}/saree?product=${encodeURIComponent(productKey)}&name=${encodeURIComponent(product.name)}&category=${encodeURIComponent(product.category || '')}&colour=${encodeURIComponent(product.colour || '')}`
 
   const lines = [
-    publicImageUrl,
-    '',
     "Hello! What's the price of this saree?",
     `Saree: ${product.name} (${product.category || ''}${product.colour ? ` · ${product.colour}` : ''})`,
     `Product page: ${sharePageUrl}`,
