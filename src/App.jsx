@@ -780,7 +780,6 @@ function App() {
             price: 0,
             image_url: sharedSaree.image_url,
           }
-        const hasPrice = Number(matched.price) > 1
         return (
           <div className="modal-overlay open" aria-hidden="false">
             <button className="overlay-scrim" onClick={closeShared} aria-label="Close preview" />
@@ -789,7 +788,13 @@ function App() {
                 <X size={18} />
               </button>
               <div className="shared-media">
-                <img src={sharedSaree.image_url} alt={sharedSaree.name} />
+                <img
+                  src={matched.image_url || sharedSaree.image_url || '/hero-saree.png'}
+                  alt={sharedSaree.name}
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith('/hero-saree.png')) e.currentTarget.src = '/hero-saree.png'
+                  }}
+                />
               </div>
               <div className="shared-info">
                 <p className="shared-eyebrow">
@@ -797,7 +802,6 @@ function App() {
                   {sharedSaree.colour ? <span> · {sharedSaree.colour}</span> : null}
                 </p>
                 <h2 id="shared-title">{sharedSaree.name}</h2>
-                {hasPrice && <p className="shared-price">{money.format(matched.price)}</p>}
                 {matched.material && <p className="shared-material">{matched.material}</p>}
                 {matched.description && <p className="shared-desc">{matched.description}</p>}
                 <div className="shared-rule" />
