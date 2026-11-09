@@ -63,7 +63,7 @@ export default function Admin() {
   const [authLoading, setAuthLoading] = useState(false)
 
   // Auth form states
-  const [email] = useState(DEFAULT_ADMIN_EMAIL)
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [authMsg, setAuthMsg] = useState('')
@@ -643,7 +643,6 @@ export default function Admin() {
             </div>
             <h2>Sign in to Admin</h2>
 
-            <p>Access is restricted to the fixed Supabase-verified Legacy Fashion administrator.</p>
             <form onSubmit={handlePasswordSignIn} className="admin-auth-form">
                 <div className="auth-field-group">
                   <label htmlFor="admin-email">Email Address</label>
@@ -653,8 +652,10 @@ export default function Admin() {
                       id="admin-email"
                       type="email"
                       value={email}
-                      readOnly
-                      autoComplete="username"
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Please enter your email"
+                      autoComplete="off"
+                      name="admin-email-input"
                       required
                     />
                   </div>
