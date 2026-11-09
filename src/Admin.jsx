@@ -43,7 +43,17 @@ function BrandMark({ showTagline = true, subtitle = 'by Jenifer' }) {
   )
 }
 
-const categories = ['Kanjivaram', 'Handloom', 'Chanderi', 'Tissue']
+const categories = ['Sarees', 'Kurti', 'Cotton Collections', 'Lehanga']
+const LEGACY_CATEGORY_MAP = {
+  Kanjivaram: 'Sarees',
+  Handloom: 'Sarees',
+  Chanderi: 'Cotton Collections',
+  Tissue: 'Sarees',
+}
+function normalizeCategory(cat) {
+  if (!cat) return 'Sarees'
+  return LEGACY_CATEGORY_MAP[cat] || cat
+}
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
 const DEFAULT_ADMIN_EMAIL = 'admin@legacyfashion.online'
@@ -76,7 +86,7 @@ export default function Admin() {
   const [form, setForm] = useState({
     name: '',
     price: '',
-    category: 'Kanjivaram',
+    category: 'Sarees',
     colour: '',
     material: '',
     description: '',
@@ -166,8 +176,13 @@ export default function Admin() {
       .select('*')
       .order('created_at', { ascending: false })
 
-    if (!error && data) setProducts(data)
-    else {
+    if (!error && data) {
+      const normalized = data.map((item) => ({
+        ...item,
+        category: normalizeCategory(item.category),
+      }))
+      setProducts(normalized)
+    } else {
       setProducts([])
       setToast(`Could not load the catalog: ${error?.message || 'Unknown error'}`)
     }
@@ -247,7 +262,7 @@ export default function Admin() {
     setForm({
       name: '',
       price: '',
-      category: 'Kanjivaram',
+      category: 'Sarees',
       colour: '',
       material: '',
       description: '',
@@ -263,7 +278,7 @@ export default function Admin() {
     setForm({
       name: product.name || '',
       price: product.price && Number(product.price) > 1 ? String(product.price) : '',
-      category: product.category || 'Kanjivaram',
+      category: product.category || 'Sarees',
       colour: product.colour || '',
       material: product.material || '',
       description: product.description || '',
@@ -698,12 +713,12 @@ export default function Admin() {
             <section className="admin-kpi-grid" aria-label="Key store metrics">
               <div className="admin-kpi-card">
                 <div className="admin-kpi-top">
-                  <span className="admin-kpi-label">Total Sarees</span>
+                  <span className="admin-kpi-label">Total Products</span>
                   <span className="admin-kpi-icon"><Package size={18} /></span>
                 </div>
                 <strong className="admin-kpi-value">{stats.totalProducts}</strong>
                 <span className="admin-kpi-sub">
-                  Across {stats.byCategory.filter((c) => c.count > 0).length} active weave categories
+                  Active items in live catalog
                 </span>
               </div>
 
@@ -747,52 +762,9 @@ export default function Admin() {
               </div>
             </section>
 
-            {/* Category Distribution & Stock Alerts Strip (shown on Overview) */}
+            {/* Stock Alerts Strip (shown on Overview) */}
             {activeTab === 'overview' && (
-              <section className="admin-analytics-grid">
-                <div className="admin-card admin-category-panel">
-                  <div className="admin-panel-head">
-                    <div>
-                      <span className="eyebrow"><span></span> Weave Distribution</span>
-                      <h3>Collection by Category</h3>
-                    </div>
-                    <BarChart3 size={20} color="var(--wine)" />
-                  </div>
-                  <div className="category-bars-list">
-                    {stats.byCategory.map((row) => (
-                      <div
-                        key={row.category}
-                        className="category-bar-item"
-                        onClick={() => {
-                          setAdminCategory(row.category)
-                          setActiveTab('inventory')
-                        }}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            setAdminCategory(row.category)
-                            setActiveTab('inventory')
-                          }
-                        }}
-                      >
-                        <div className="category-bar-meta">
-                          <strong>{row.category}</strong>
-                          <span>
-                            {row.count} {row.count === 1 ? 'saree' : 'sarees'} · {row.stock} units · {money.format(row.value)}
-                          </span>
-                        </div>
-                        <div className="category-bar-track">
-                          <div
-                            className="category-bar-fill"
-                            style={{ width: `${Math.max(row.percent, row.count > 0 ? 8 : 0)}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
+              <section className="admin-analytics-grid" style={{ gridTemplateColumns: '1fr' }}>
                 <div className="admin-card admin-alerts-panel">
                   <div className="admin-panel-head">
                     <div>
@@ -865,11 +837,11 @@ export default function Admin() {
                   <form onSubmit={handleCreateProduct} className="admin-product-form">
                     <div className="form-row">
                       <label>
-                        Saree Name
+                        Product Name
                         <input
                           value={form.name}
                           onChange={(e) => setForm({ ...form, name: e.target.value })}
-                          placeholder="e.g. Royal Kanjivaram"
+                          placeholder="e.g. Royal Silk Saree"
                           required
                         />
                       </label>
@@ -887,17 +859,6 @@ export default function Admin() {
 
                     <div className="form-row">
                       <label>
-                        Weave / Category
-                        <select
-                          value={form.category}
-                          onChange={(e) => setForm({ ...form, category: e.target.value })}
-                        >
-                          {categories.map((c) => (
-                            <option key={c} value={c}>{c}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
                         Colour
                         <input
                           value={form.colour}
@@ -906,9 +867,6 @@ export default function Admin() {
                           required
                         />
                       </label>
-                    </div>
-
-                    <div className="form-row">
                       <label>
                         Material
                         <input
@@ -918,6 +876,9 @@ export default function Admin() {
                           required
                         />
                       </label>
+                    </div>
+
+                    <div className="form-row">
                       <label>
                         Stock Units
                         <input
@@ -1041,26 +1002,13 @@ export default function Admin() {
                           type="text"
                           value={adminSearch}
                           onChange={(e) => setAdminSearch(e.target.value)}
-                          placeholder="Search by name, weave, colour…"
+                          placeholder="Search by name, colour, material…"
                         />
                         {adminSearch && (
                           <button type="button" onClick={() => setAdminSearch('')} aria-label="Clear search">
                             <X size={14} />
                           </button>
                         )}
-                      </div>
-
-                      <div className="admin-filter-pills">
-                        {['All', ...categories].map((cat) => (
-                          <button
-                            key={cat}
-                            type="button"
-                            className={`admin-pill ${adminCategory === cat ? 'active' : ''}`}
-                            onClick={() => setAdminCategory(cat)}
-                          >
-                            {cat}
-                          </button>
-                        ))}
                       </div>
 
                       <div className="admin-stock-filter-row">
@@ -1124,8 +1072,7 @@ export default function Admin() {
                               )}
                             </div>
                             <div className="admin-product-meta">
-                              <span className="badge">{item.category}</span>
-                              <span>{item.colour}</span>
+                              {item.colour && <span>{item.colour}</span>}
                               <span className="price">
                                 {Number(item.price) > 1 ? money.format(item.price) : 'Price on request'}
                               </span>

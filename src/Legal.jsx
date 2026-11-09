@@ -1,5 +1,103 @@
-import { ArrowLeft, Cookie, ExternalLink, Mail, MessageCircle, ShieldCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowLeft, ArrowUpRight, Cookie, Instagram } from 'lucide-react'
 import { BRAND_LOGO } from './brandLogo'
+
+const CONSENT_KEY = 'legacy-cookie-consent-v1'
+
+function getConsent() {
+  try {
+    return JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null')
+  } catch {
+    return null
+  }
+}
+
+function setConsent(analytics) {
+  const consent = {
+    necessary: true,
+    analytics: Boolean(analytics),
+    updatedAt: new Date().toISOString(),
+  }
+  try {
+    localStorage.setItem(CONSENT_KEY, JSON.stringify(consent))
+  } catch {
+    // Ignore storage errors
+  }
+  window.dispatchEvent(new CustomEvent('legacy-consent-change', { detail: consent }))
+  return consent
+}
+
+function clearConsent() {
+  try {
+    localStorage.removeItem(CONSENT_KEY)
+  } catch {
+    // Ignore storage errors
+  }
+  window.dispatchEvent(new CustomEvent('legacy-consent-change', { detail: null }))
+}
+
+function CookieConsent() {
+  const [choice, setChoice] = useState(() => getConsent())
+
+  useEffect(() => {
+    const onChange = (event) => setChoice(event.detail)
+    window.addEventListener('legacy-consent-change', onChange)
+    return () => window.removeEventListener('legacy-consent-change', onChange)
+  }, [])
+
+  if (choice) return null
+
+  return (
+    <section
+      className="consent-banner"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="consent-title"
+      aria-describedby="consent-copy"
+    >
+      <div className="consent-banner-inner">
+        <div className="consent-left">
+          <div className="consent-icon" aria-hidden="true">
+            <Cookie size={36} strokeWidth={1.5} />
+          </div>
+          <div className="consent-copy-wrap">
+            <h2 id="consent-title">Privacy Preferences</h2>
+            <p id="consent-copy">
+              We use essential browser storage for your shopping bag and wishlist, along with optional analytics to improve our storefront.{' '}
+              <a href="/cookie-policy" className="consent-policy-link">
+                Cookie Policy
+              </a>
+            </p>
+          </div>
+        </div>
+        <div className="consent-actions">
+          <button
+            type="button"
+            className="consent-secondary"
+            onClick={() => setConsent(false)}
+          >
+            Essential Only
+          </button>
+          <button
+            type="button"
+            className="consent-primary"
+            onClick={() => setConsent(true)}
+          >
+            Accept All
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function CookieSettingsButton() {
+  return (
+    <button type="button" className="footer-cookie-btn" onClick={() => clearConsent()}>
+      Cookie preferences
+    </button>
+  )
+}
 
 const BUSINESS = {
   name: 'Legacy Fashion by Jenifer',
@@ -11,85 +109,311 @@ const BUSINESS = {
 
 const UPDATED = '7 November 2026'
 
-function LegalLayout({ title, summary, children }) {
+function BrandMark({ showTagline = true, subtitle = 'by Jenifer' }) {
   return (
-    <div className="legal-page">
-      <header className="legal-header">
-        <a href="/" className="legal-brand" aria-label="Return to Legacy Fashion home">
-          <img src={BRAND_LOGO} alt="" />
-          <span>Legacy Fashion</span>
-        </a>
-        <a href="/" className="legal-back"><ArrowLeft /> Back to shop</a>
-      </header>
-      <main className="legal-shell">
-        <div className="legal-intro">
-          <p>Legal & customer information</p>
-          <h1>{title}</h1>
-          <span>{summary}</span>
-          <small>Last updated: {UPDATED}</small>
+    <span className="brand-mark">
+      <img src={BRAND_LOGO} alt="Legacy Fashion by Jenifer" className="brand-logo-img" />
+      <span className="brand-copy">
+        <strong className="brand-name">Legacy Fashion</strong>
+        {showTagline && <span className="brand-sub">{subtitle}</span>}
+      </span>
+    </span>
+  )
+}
+
+function LegalLayout({ eyebrow = 'Client Services', title, italicTitle, summary, children }) {
+  const currentPath = typeof window !== 'undefined' ? window.location.pathname.replace(/\/$/, '') : ''
+
+  return (
+    <div className="site-shell legal-page">
+      <div className="announcement">
+        <span>COMPLIMENTARY SHIPPING ACROSS INDIA ON ORDERS ABOVE ₹5,000</span>
+      </div>
+
+      <header className="site-header">
+        <div className="header-main-row">
+          <div className="header-left">
+            <a href="/" className="legal-back-link">
+              <ArrowLeft size={15} />
+              <span>Storefront</span>
+            </a>
+          </div>
+
+          <div className="header-center">
+            <a className="wordmark" href="/" aria-label="Legacy Fashion home">
+              <BrandMark />
+            </a>
+          </div>
+
+          <div className="header-right" />
         </div>
-        <article className="legal-content">{children}</article>
+
+        <nav className="header-subnav" aria-label="Information pages">
+          <div className="subnav-container">
+            <a href="/" className="subnav-link">
+              HOME
+            </a>
+            <a
+              href="/accessibility"
+              className={`subnav-link ${currentPath === '/accessibility' ? 'active' : ''}`}
+            >
+              ACCESSIBILITY
+            </a>
+            <a
+              href="/privacy-policy"
+              className={`subnav-link ${currentPath === '/privacy-policy' ? 'active' : ''}`}
+            >
+              PRIVACY POLICY
+            </a>
+            <a
+              href="/terms"
+              className={`subnav-link ${currentPath === '/terms' ? 'active' : ''}`}
+            >
+              TERMS &amp; CONDITIONS
+            </a>
+            <a
+              href="/cookie-policy"
+              className={`subnav-link ${currentPath === '/cookie-policy' ? 'active' : ''}`}
+            >
+              COOKIE POLICY
+            </a>
+          </div>
+        </nav>
+      </header>
+
+      <main className="legal-shell">
+        <header className="legal-editorial-head">
+          <div className="legal-editorial-title-col">
+            <p className="legal-eyebrow">{eyebrow}</p>
+            <h1>
+              {title} {italicTitle && <em>{italicTitle}</em>}
+            </h1>
+          </div>
+          <div className="legal-editorial-lede-col">
+            <p>{summary}</p>
+            <small>Last revised · {UPDATED}</small>
+          </div>
+        </header>
+
+        <article className="legal-editorial-body">{children}</article>
       </main>
-      <footer className="legal-footer">
-        <span>© {new Date().getFullYear()} {BUSINESS.name}</span>
-        <nav aria-label="Legal links"><a href="/privacy-policy">Privacy</a><a href="/terms">Terms</a><a href="/cookie-policy">Cookies</a><a href="/accessibility">Accessibility</a></nav>
+
+      <footer>
+        <div className="footer-container">
+          <div className="footer-brand">
+            <BrandMark />
+            <p>Sarees that outlive the moment.</p>
+          </div>
+          <div>
+            <h4>Shop</h4>
+            <a href="/#collection">New arrivals</a>
+            <a href="/#collection">All sarees</a>
+            <a href="/#collection">Festive edit</a>
+          </div>
+          <div>
+            <h4>Care &amp; Info</h4>
+            <a href="/#story">Our story</a>
+            <a href={`https://wa.me/${BUSINESS.whatsappNumber}`} target="_blank" rel="noreferrer">WhatsApp Support</a>
+            <a href="/privacy-policy">Privacy policy</a>
+            <a href="/terms">Terms &amp; conditions</a>
+            <a href="/cookie-policy">Cookie policy</a>
+            <a href="/accessibility">Accessibility</a>
+            <CookieSettingsButton />
+          </div>
+          <div className="social">
+            <h4>Follow the drape</h4>
+            <a href="https://instagram.com" target="_blank" rel="noreferrer"><Instagram /> Instagram</a>
+            <p className="footer-whatsapp-note">Support: {BUSINESS.whatsappDisplay}</p>
+          </div>
+        </div>
+        <p className="copyright">© {new Date().getFullYear()} {BUSINESS.name}. Product and consumer rights are governed by applicable law.</p>
       </footer>
+
+      <CookieConsent />
     </div>
   )
 }
 
 export function PrivacyPolicy() {
   return (
-    <LegalLayout title="Privacy policy" summary="How we use, protect, retain, and let you control personal data.">
-      <section><h2>1. Who is responsible</h2><p>{BUSINESS.name} operates {BUSINESS.website}. For privacy questions, consent withdrawal, access, correction, erasure, or grievance requests, email <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> or message <a href={`https://wa.me/${BUSINESS.whatsappNumber}`}>{BUSINESS.whatsappDisplay}</a>.</p></section>
-      <section><h2>2. Data we process</h2><ul><li><strong>Necessary local data:</strong> cart items, wishlist items, and cookie preference are stored in your browser.</li><li><strong>Optional analytics:</strong> only after consent, we record a random session identifier, page path, interaction type, product identifier, and time. We do not intentionally record names, phone numbers, email addresses, precise location, payment details, or message content in analytics.</li><li><strong>WhatsApp orders:</strong> when you choose “Order on WhatsApp”, WhatsApp receives the prepared product list and any information you send there. WhatsApp processes account and device information under its own policy.</li><li><strong>Admin accounts:</strong> authorised staff account and security data are processed through Supabase Auth.</li></ul></section>
-      <section><h2>3. Why we process it</h2><p>Necessary browser data provides the cart and wishlist you request. Optional analytics helps us understand page use and checkout interest; it is processed only with your consent. WhatsApp information is used to answer enquiries, confirm stock, arrange delivery and payment, provide support, prevent fraud, and maintain records required by law.</p></section>
-      <section><h2>4. Consent and choices</h2><p>Analytics is off until you opt in. You may continue with necessary storage only. You can change your choice at any time using “Cookie settings” in the footer. Withdrawing consent does not affect earlier lawful processing.</p></section>
-      <section><h2>5. Sharing and international processing</h2><p>We use Supabase for catalog, authentication and consented analytics, Vercel for hosting, and WhatsApp when you choose to contact us. These providers may process data outside India subject to their safeguards and applicable government restrictions. We do not sell personal data.</p></section>
-      <section><h2>6. Retention and security</h2><p>Optional analytics events are intended to be retained for no longer than 90 days. Order and support records are kept only as needed for fulfilment, disputes, accounting, fraud prevention, and legal obligations. We use access controls, row-level database security, limited collection, and rate limits, but no online service can promise absolute security.</p></section>
-      <section><h2>7. Your rights</h2><p>Subject to applicable law, you may request a summary of your personal data, correction, completion, erasure, withdrawal of consent, and grievance redressal. We may need to verify your identity before acting. You may nominate another person to exercise rights where the law permits.</p></section>
-      <section><h2>8. Children</h2><p>This store is not directed to children. A parent or lawful guardian should place an order for anyone under 18. We do not knowingly use tracking or targeted advertising directed at children.</p></section>
-      <section><h2>9. Complaints</h2><p>Contact us first at <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>. We will acknowledge and work to resolve privacy grievances. You may also use remedies available under applicable Indian law.</p></section>
-      <aside className="legal-note"><ShieldCheck /><p>This policy is written to reflect the Digital Personal Data Protection Act, 2023 and the phased Digital Personal Data Protection Rules, 2025. Business-specific legal review is still recommended.</p></aside>
+    <LegalLayout
+      eyebrow="Privacy & Data Protection"
+      title="Privacy"
+      italicTitle="policy."
+      summary="How we use, protect, retain, and let you control your personal information when browsing or ordering."
+    >
+      <section className="legal-row">
+        <span className="legal-num">01</span>
+        <h2>Who is responsible</h2>
+        <div className="legal-prose">
+          <p>{BUSINESS.name} operates {BUSINESS.website}. For privacy questions, consent withdrawal, access, correction, erasure, or grievance requests, email <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> or message <a href={`https://wa.me/${BUSINESS.whatsappNumber}`}>{BUSINESS.whatsappDisplay}</a>.</p>
+        </div>
+      </section>
+      <section className="legal-row">
+        <span className="legal-num">02</span>
+        <h2>Data we process</h2>
+        <div className="legal-prose">
+          <ul>
+            <li><strong>Essential browser storage:</strong> shopping bag items, saved wishlist pieces, and your privacy preference are stored locally in your browser.</li>
+            <li><strong>Optional analytics:</strong> only with your permission, we record an anonymous session identifier, page path, and product interaction events. No names, phone numbers, emails, or payment details are collected.</li>
+            <li><strong>WhatsApp enquiries:</strong> when you enquire on WhatsApp, WhatsApp receives the prepared product message under its own privacy terms.</li>
+          </ul>
+        </div>
+      </section>
+      <section className="legal-row">
+        <span className="legal-num">03</span>
+        <h2>Why we process it</h2>
+        <div className="legal-prose">
+          <p>Necessary storage preserves your bag and wishlist across visits. Optional analytics helps us understand which collections resonate most. WhatsApp correspondence is used solely to answer styling enquiries, confirm availability, and arrange delivery.</p>
+        </div>
+      </section>
+      <section className="legal-row">
+        <span className="legal-num">04</span>
+        <h2>Your rights &amp; choices</h2>
+        <div className="legal-prose">
+          <p>Analytics remains off unless you opt in, and you can reset your preference at any time via “Cookie preferences” in the footer. Subject to applicable Indian law (including the Digital Personal Data Protection Act, 2023), you may request access, correction, or erasure of personal data held by us.</p>
+        </div>
+      </section>
     </LegalLayout>
   )
 }
 
 export function TermsPage() {
   return (
-    <LegalLayout title="Terms and conditions" summary="The rules that apply when browsing, enquiring, or ordering from Legacy Fashion.">
-      <section><h2>1. About these terms</h2><p>These terms apply to {BUSINESS.name} and this website. By using the site or asking to place an order, you agree to them. If you do not agree, please do not use the service.</p></section>
-      <section><h2>2. Product information</h2><p>We aim to describe colour, material, dimensions, condition, availability and price accurately. Screen settings and photography can affect colour. Handcrafted products may have minor variations that are part of the making process. Claims such as silk certification, weave origin, or zari content apply only when specifically supported in the relevant product listing or documentation.</p></section>
-      <section><h2>3. Ordering through WhatsApp</h2><p>Adding an item to the bag does not reserve it. “Order on WhatsApp” sends a prepared enquiry. An order becomes binding only after we confirm availability, final price, shipping charge, delivery estimate and payment instructions in our verified WhatsApp conversation. Do not send card PINs, OTPs, passwords, or other authentication secrets.</p></section>
-      <section><h2>4. Price, payment and delivery</h2><p>Prices are shown in Indian rupees. Any tax or shipping charge will be disclosed before payment. Payment is arranged directly after order confirmation; this website does not collect card or bank credentials. Delivery dates are estimates and may be affected by address accuracy, carrier events, weather, or other events beyond reasonable control.</p></section>
-      <section><h2>5. Cancellations, returns and refunds</h2><p>Change-of-mind returns are not offered unless we expressly agree in writing before purchase. This does not limit rights that cannot legally be excluded. Contact us promptly if an item is defective, damaged, spurious, materially different from its description, the wrong item, or delivered later than the confirmed schedule (other than force majeure). Keep packaging and provide clear photographs so we can assess the issue and arrange an appropriate remedy.</p></section>
-      <section><h2>6. Customer responsibilities</h2><p>Provide accurate delivery and contact information, review the confirmed order, follow care instructions, and use lawful payment methods. You must not misuse the site, attempt unauthorised access, upload malicious content, scrape at disruptive volume, or impersonate another person.</p></section>
-      <section><h2>7. Intellectual property</h2><p>Site text, branding, layout and imagery may be protected by copyright or other rights. You may browse and share product links for personal shopping, but may not copy or commercially reuse content without permission. Product contributors must upload only images they own or are licensed to use.</p></section>
-      <section><h2>8. Liability</h2><p>Nothing excludes liability that cannot be excluded under law. To the extent permitted, we are not responsible for indirect loss, third-party service outages, or losses caused by information you supplied incorrectly. External services such as WhatsApp, Vercel and Supabase operate under their own terms.</p></section>
-      <section><h2>9. Governing law and contact</h2><p>These terms are governed by the laws of India. Contact <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> or <a href={`https://wa.me/${BUSINESS.whatsappNumber}`}>{BUSINESS.whatsappDisplay}</a> with questions or complaints. Mandatory consumer rights and dispute forums remain available.</p></section>
+    <LegalLayout
+      eyebrow="Terms of Sale & Use"
+      title="Terms &"
+      italicTitle="conditions."
+      summary="The terms governing browsing, styling enquiries, and purchases placed through Legacy Fashion by Jenifer."
+    >
+      <section className="legal-row">
+        <span className="legal-num">01</span>
+        <h2>Product representation</h2>
+        <div className="legal-prose">
+          <p>We take care to photograph and describe colour, fabric, border detail, and price accurately. Handwoven textiles naturally carry subtle variations in weave and zari tone that are intrinsic to artisanal craft rather than defects.</p>
+        </div>
+      </section>
+      <section className="legal-row">
+        <span className="legal-num">02</span>
+        <h2>Ordering via WhatsApp</h2>
+        <div className="legal-prose">
+          <p>Adding a piece to your bag does not reserve stock. An order is confirmed once our team verifies availability, final pricing, delivery timeline, and payment details with you on our official WhatsApp number ({BUSINESS.whatsappDisplay}).</p>
+        </div>
+      </section>
+      <section className="legal-row">
+        <span className="legal-num">03</span>
+        <h2>Pricing &amp; shipping</h2>
+        <div className="legal-prose">
+          <p>All prices are listed in Indian Rupees (INR). Complimentary shipping across India is offered on orders above ₹5,000. Any applicable shipping charges or taxes are shared clearly prior to payment.</p>
+        </div>
+      </section>
+      <section className="legal-row">
+        <span className="legal-num">04</span>
+        <h2>Returns &amp; governing law</h2>
+        <div className="legal-prose">
+          <p>All confirmed sales are final; change-of-mind returns or exchanges are not offered. If a piece arrives damaged or materially different from its confirmed description, please contact us within 48 hours of delivery with photographs. These terms are governed by the laws of India.</p>
+        </div>
+      </section>
     </LegalLayout>
   )
 }
 
 export function CookiePolicy() {
   return (
-    <LegalLayout title="Cookie and storage policy" summary="A plain-language list of browser storage and optional analytics used by this site.">
-      <section><h2>What we use</h2><p>We currently use browser local storage and session storage rather than advertising cookies. Necessary storage remembers your bag, wishlist and privacy choice. Supabase may use necessary authentication storage on the separate admin portal.</p></section>
-      <section><h2>Optional analytics</h2><p>With your consent, a random session identifier is stored for the current browser tab and first-party interaction events are sent to our Supabase database. The events do not intentionally include contact, payment, message, or precise location data. Analytics is not loaded for visitors who choose necessary storage only.</p></section>
-      <section><h2>Third parties and embeds</h2><p>The storefront does not intentionally load advertising pixels, social-media embeds, review widgets, or behavioural advertising trackers. Product images may be served from Supabase Storage. WhatsApp is contacted only when you activate a WhatsApp link.</p></section>
-      <section><h2>Your controls</h2><p>You can accept optional analytics, continue with necessary storage only, or reopen Cookie settings from the footer. You may also clear site data in your browser; doing so removes your cart, wishlist and stored preference.</p></section>
-      <aside className="legal-note"><Cookie /><p>Necessary storage cannot be disabled through the banner because the cart, wishlist and privacy preference rely on it. You can still clear it using browser controls.</p></aside>
+    <LegalLayout
+      eyebrow="Browser Storage"
+      title="Cookie"
+      italicTitle="policy."
+      summary="A transparent overview of how browser local storage and optional first-party analytics work on our storefront."
+    >
+      <section className="legal-row">
+        <span className="legal-num">01</span>
+        <h2>Essential storage</h2>
+        <div className="legal-prose">
+          <p>Instead of third-party advertising cookies, we use standard browser local storage (`localStorage`) to remember the pieces in your shopping bag, your saved wishlist, and your privacy preference.</p>
+        </div>
+      </section>
+      <section className="legal-row">
+        <span className="legal-num">02</span>
+        <h2>Optional analytics</h2>
+        <div className="legal-prose">
+          <p>Only when you select “Accept All” do we store a temporary session identifier for the current tab to understand catalog views. We never load third-party ad pixels, retargeting scripts, or cross-site trackers.</p>
+        </div>
+      </section>
+      <section className="legal-row">
+        <span className="legal-num">03</span>
+        <h2>Managing preferences</h2>
+        <div className="legal-prose">
+          <p>You can switch between “Essential Only” and “Accept All” at any time by selecting “Cookie preferences” in the site footer or clearing site data in your browser settings.</p>
+        </div>
+      </section>
     </LegalLayout>
   )
 }
 
 export function AccessibilityPage() {
   return (
-    <LegalLayout title="Accessibility statement" summary="Our commitment to a storefront that works with keyboards and assistive technology.">
-      <section><h2>Our approach</h2><p>We aim to meet WCAG 2.2 Level AA where practical. The site uses semantic headings, labelled controls, visible focus indicators, descriptive product image text, keyboard-operable drawers and forms, reduced-motion support, and colour combinations designed for readable contrast.</p></section>
-      <section><h2>Known limits</h2><p>Colour and detail in product photography may be difficult to convey fully in text. Some third-party experiences, particularly WhatsApp, are outside our direct control. Uploaded product alt text depends on the accuracy of authorised catalog staff.</p></section>
-      <section><h2>Get assistance</h2><p>If you cannot access information or complete an enquiry, email <a href={`mailto:${BUSINESS.email}`}><Mail /> {BUSINESS.email}</a> or message <a href={`https://wa.me/${BUSINESS.whatsappNumber}`}><MessageCircle /> {BUSINESS.whatsappDisplay}</a>. Tell us the page, device and issue; we will provide the information in an accessible format where reasonably possible.</p></section>
-      <section><h2>External guidance</h2><p>Our work is informed by the <a href="https://www.w3.org/WAI/WCAG22/quickref/" target="_blank" rel="noreferrer">WCAG 2.2 quick reference <ExternalLink /></a>.</p></section>
+    <LegalLayout
+      eyebrow="Inclusive Craft"
+      title="Accessibility"
+      italicTitle="statement."
+      summary="Legacy Fashion by Jenifer is designed to be calm, legible, and navigable with keyboards, screen readers, and assistive technology."
+    >
+      <section className="legal-row">
+        <span className="legal-num">01</span>
+        <h2>Our standard</h2>
+        <div className="legal-prose">
+          <p>
+            We design and maintain our storefront in alignment with the{' '}
+            <a href="https://www.w3.org/WAI/WCAG22/quickref/" target="_blank" rel="noreferrer">
+              Web Content Accessibility Guidelines (WCAG) 2.2 Level AA <ArrowUpRight size={13} />
+            </a>
+            . Every page uses semantic landmarks, clear typographic hierarchy, high-contrast ink-on-ivory palettes, and full keyboard operability across drawers, search, and bag controls.
+          </p>
+        </div>
+      </section>
+
+      <section className="legal-row">
+        <span className="legal-num">02</span>
+        <h2>Keyboard &amp; screen readers</h2>
+        <div className="legal-prose">
+          <p>
+            All interactive controls—including collection navigation, search drawers, wishlist actions, and WhatsApp enquiry links—carry explicit accessible labels and visible focus indicators. Non-essential motion automatically pauses when your device has reduced-motion enabled.
+          </p>
+        </div>
+      </section>
+
+      <section className="legal-row">
+        <span className="legal-num">03</span>
+        <h2>Textile &amp; colour nuances</h2>
+        <div className="legal-prose">
+          <p>
+            Because handwoven silk, cotton, and antique zari shift subtly depending on lighting, photography alone cannot always convey weight, drape, or texture in text. Whenever you would like a detailed spoken or written description of a piece, our styling team will gladly provide one.
+          </p>
+        </div>
+      </section>
+
+      <section className="legal-row">
+        <span className="legal-num">04</span>
+        <h2>Personal assistance</h2>
+        <div className="legal-prose">
+          <p>
+            If you encounter any difficulty browsing or placing an order, please reach out to us directly on WhatsApp or by email. Share the piece or page you are looking at, and we will assist you via voice note, phone call, or text.
+          </p>
+          <div className="legal-direct-links">
+            <a
+              href={`https://wa.me/${BUSINESS.whatsappNumber}?text=${encodeURIComponent('Hello Legacy Fashion! I would like assistance browsing your collection.')}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              WhatsApp {BUSINESS.whatsappDisplay} <ArrowUpRight size={14} />
+            </a>
+            <a href={`mailto:${BUSINESS.email}?subject=Accessibility%20Enquiry`}>
+              {BUSINESS.email} <ArrowUpRight size={14} />
+            </a>
+          </div>
+        </div>
+      </section>
     </LegalLayout>
   )
 }

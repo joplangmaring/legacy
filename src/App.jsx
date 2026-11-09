@@ -4,6 +4,7 @@ import {
   ArrowUpDown,
   Check,
   ChevronRight,
+  Cookie,
   Heart,
   Instagram,
   LoaderCircle,
@@ -23,8 +24,104 @@ import {
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { BRAND_LOGO, BRAND_FAVICON } from './brandLogo'
-import { CookieConsent, CookieSettingsButton } from './CookieConsent'
 import { uploadImageToPublicUrl, copySareeImageToClipboard, needsPublicUpload } from './lib/imageUpload'
+
+const CONSENT_KEY = 'legacy-cookie-consent-v1'
+
+function getConsent() {
+  try {
+    return JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null')
+  } catch {
+    return null
+  }
+}
+
+function setConsent(analytics) {
+  const consent = {
+    necessary: true,
+    analytics: Boolean(analytics),
+    updatedAt: new Date().toISOString(),
+  }
+  try {
+    localStorage.setItem(CONSENT_KEY, JSON.stringify(consent))
+  } catch {
+    // Ignore storage errors
+  }
+  window.dispatchEvent(new CustomEvent('legacy-consent-change', { detail: consent }))
+  return consent
+}
+
+function clearConsent() {
+  try {
+    localStorage.removeItem(CONSENT_KEY)
+  } catch {
+    // Ignore storage errors
+  }
+  window.dispatchEvent(new CustomEvent('legacy-consent-change', { detail: null }))
+}
+
+function CookieConsent() {
+  const [choice, setChoice] = useState(() => getConsent())
+
+  useEffect(() => {
+    const onChange = (event) => setChoice(event.detail)
+    window.addEventListener('legacy-consent-change', onChange)
+    return () => window.removeEventListener('legacy-consent-change', onChange)
+  }, [])
+
+  if (choice) return null
+
+  return (
+    <section
+      className="consent-banner"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="consent-title"
+      aria-describedby="consent-copy"
+    >
+      <div className="consent-banner-inner">
+        <div className="consent-left">
+          <div className="consent-icon" aria-hidden="true">
+            <Cookie size={36} strokeWidth={1.5} />
+          </div>
+          <div className="consent-copy-wrap">
+            <h2 id="consent-title">Privacy Preferences</h2>
+            <p id="consent-copy">
+              We use essential browser storage for your shopping bag and wishlist, along with optional analytics to improve our storefront.{' '}
+              <a href="/cookie-policy" className="consent-policy-link">
+                Cookie Policy
+              </a>
+            </p>
+          </div>
+        </div>
+        <div className="consent-actions">
+          <button
+            type="button"
+            className="consent-secondary"
+            onClick={() => setConsent(false)}
+          >
+            Essential Only
+          </button>
+          <button
+            type="button"
+            className="consent-primary"
+            onClick={() => setConsent(true)}
+          >
+            Accept All
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function CookieSettingsButton() {
+  return (
+    <button type="button" className="footer-cookie-btn" onClick={() => clearConsent()}>
+      Cookie preferences
+    </button>
+  )
+}
 
 const DEMO_PRODUCTS = [
   {
@@ -32,7 +129,7 @@ const DEMO_PRODUCTS = [
     name: 'Rani Heirloom Silk',
     slug: 'rani-heirloom-silk',
     price: 12490,
-    category: 'Kanjivaram',
+    category: 'Sarees',
     colour: 'Garnet',
     material: 'Pure mulberry silk',
     description: 'A jewel-toned drape finished with a restrained antique zari border.',
@@ -42,10 +139,10 @@ const DEMO_PRODUCTS = [
   },
   {
     id: 'demo-noor',
-    name: 'Noor Tissue Drape',
+    name: 'Noor Festive Lehanga',
     slug: 'noor-tissue-drape',
     price: 8790,
-    category: 'Tissue',
+    category: 'Lehanga',
     colour: 'Antique gold',
     material: 'Silk tissue',
     description: 'Weightless shimmer with a quiet, contemporary fall.',
@@ -55,10 +152,10 @@ const DEMO_PRODUCTS = [
   },
   {
     id: 'demo-neel',
-    name: 'Neel Handloom Silk',
+    name: 'Neel Handwoven Kurti',
     slug: 'neel-handloom-silk',
     price: 9650,
-    category: 'Handloom',
+    category: 'Kurti',
     colour: 'Midnight',
     material: 'Handwoven silk',
     description: 'A rich evening blue with delicate selvedge detailing.',
@@ -68,10 +165,10 @@ const DEMO_PRODUCTS = [
   },
   {
     id: 'demo-mogra',
-    name: 'Mogra Chanderi',
+    name: 'Mogra Cotton Drape',
     slug: 'mogra-chanderi',
     price: 7490,
-    category: 'Chanderi',
+    category: 'Cotton Collections',
     colour: 'Ivory',
     material: 'Silk cotton',
     description: 'Airy ivory silk cotton, made luminous with fine gold motifs.',
@@ -81,7 +178,17 @@ const DEMO_PRODUCTS = [
   },
 ]
 
-const categories = ['All', 'Kanjivaram', 'Handloom', 'Chanderi', 'Tissue']
+const categories = ['All', 'Sarees', 'Kurti', 'Cotton Collections', 'Lehanga']
+const LEGACY_CATEGORY_MAP = {
+  Kanjivaram: 'Sarees',
+  Handloom: 'Sarees',
+  Chanderi: 'Cotton Collections',
+  Tissue: 'Sarees',
+}
+function normalizeCategory(cat) {
+  if (!cat) return 'Sarees'
+  return LEGACY_CATEGORY_MAP[cat] || cat
+}
 const WHATSAPP_NUMBER = '918015019220'
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
@@ -170,9 +277,13 @@ function App() {
       }
 
       if (!isSupabaseConfigured) {
-        setProducts(fallbackList)
+        const normalizedFallback = fallbackList.map((item) => ({
+          ...item,
+          category: normalizeCategory(item.category),
+        }))
+        setProducts(normalizedFallback)
         setLoading(false)
-        upgradeDataImages(fallbackList)
+        upgradeDataImages(normalizedFallback)
         return
       }
       const { data, error } = await supabase
@@ -181,7 +292,11 @@ function App() {
         .eq('is_active', true)
         .order('featured', { ascending: false })
         .order('created_at', { ascending: false })
-      const finalItems = error || !data?.length ? fallbackList : data
+      const rawItems = error || !data?.length ? fallbackList : data
+      const finalItems = rawItems.map((item) => ({
+        ...item,
+        category: normalizeCategory(item.category),
+      }))
       setProducts(finalItems)
       setLoading(false)
       upgradeDataImages(finalItems)
@@ -209,8 +324,8 @@ function App() {
   useEffect(() => {
     document.title =
       category === 'All'
-        ? 'Legacy Fashion by Jenifer | Pure Kanjivaram, Handloom, Chanderi & Tissue Silk Sarees Online India'
-        : `${category} Silk Sarees Online | Legacy Fashion by Jenifer`
+        ? 'Legacy Fashion by Jenifer | Sarees, Kurti, Cotton Collections & Lehanga Online India'
+        : `${category} Online | Legacy Fashion by Jenifer`
   }, [category])
 
   useEffect(() => {
@@ -281,9 +396,12 @@ function App() {
   useLockBody(cartOpen || wishlistOpen || searchOpen || menuOpen)
 
   const visibleProducts = useMemo(() => {
+    const hasExactCategoryMatches =
+      category !== 'All' && products.some((p) => p.category === category)
     const filtered = products.filter((product) => {
-      const matchesCategory = category === 'All' || product.category === category
-      const haystack = `${product.name} ${product.category} ${product.colour} ${product.material}`.toLowerCase()
+      const matchesCategory =
+        category === 'All' || !hasExactCategoryMatches || product.category === category
+      const haystack = `${product.name} ${product.colour} ${product.material}`.toLowerCase()
       const matchesSearch = haystack.includes(query.toLowerCase())
 
       let matchesPrice = true
@@ -398,31 +516,31 @@ function App() {
             </button>
             <button
               type="button"
-              className={`subnav-link ${category === 'Kanjivaram' ? 'active' : ''}`}
-              onClick={() => handleSelectCategory('Kanjivaram')}
+              className={`subnav-link ${category === 'Sarees' ? 'active' : ''}`}
+              onClick={() => handleSelectCategory('Sarees')}
             >
-              KANJIVARAM
+              SAREES
             </button>
             <button
               type="button"
-              className={`subnav-link ${category === 'Handloom' ? 'active' : ''}`}
-              onClick={() => handleSelectCategory('Handloom')}
+              className={`subnav-link ${category === 'Kurti' ? 'active' : ''}`}
+              onClick={() => handleSelectCategory('Kurti')}
             >
-              HANDLOOM
+              KURTI
             </button>
             <button
               type="button"
-              className={`subnav-link ${category === 'Chanderi' ? 'active' : ''}`}
-              onClick={() => handleSelectCategory('Chanderi')}
+              className={`subnav-link ${category === 'Cotton Collections' ? 'active' : ''}`}
+              onClick={() => handleSelectCategory('Cotton Collections')}
             >
-              CHANDERI
+              COTTON COLLECTIONS
             </button>
             <button
               type="button"
-              className={`subnav-link ${category === 'Tissue' ? 'active' : ''}`}
-              onClick={() => handleSelectCategory('Tissue')}
+              className={`subnav-link ${category === 'Lehanga' ? 'active' : ''}`}
+              onClick={() => handleSelectCategory('Lehanga')}
             >
-              TISSUE
+              LEHANGA
             </button>
             <a href="#story" className="subnav-link">
               OUR LEGACY
@@ -535,26 +653,6 @@ function App() {
               </div>
             </div>
           </div>
-
-          {/* Clean, compact category pills */}
-          <div className="filters-compact" role="group" aria-label="Filter by category">
-            {categories.map((item) => (
-              <button
-                key={item}
-                className={category === item ? 'active' : ''}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-
-          {category !== 'All' && (
-            <div className="results-count-bar-compact">
-              <span>Showing {visibleProducts.length} {visibleProducts.length === 1 ? 'saree' : 'sarees'} in <strong>{category}</strong></span>
-              <button className="clear-filters-btn" onClick={() => setCategory('All')}>View All</button>
-            </div>
-          )}
 
           {loading ? (
             <div className="loading"><LoaderCircle /> Curating the collection…</div>
@@ -852,7 +950,7 @@ function ProductCard({ product, index, onAdd, onToggleWishlist, isWishlisted }) 
       </div>
       <div className="product-meta">
         <div>
-          <p>{product.category} · {product.colour}</p>
+          {product.colour && <p>{product.colour}</p>}
           <h3>{product.name}</h3>
         </div>
         <button
@@ -897,7 +995,7 @@ function WishlistDrawer({ open, onClose, wishlist, onMoveToCart, onRemove }) {
               <div className="cart-item wishlist-item" key={item.id}>
                 <img src={item.image_url || '/hero-saree.png'} alt={item.name} />
                 <div className="cart-details">
-                  <p>{item.category} · {item.colour}</p>
+                  {item.colour && <p>{item.colour}</p>}
                   <h3>{item.name}</h3>
                   <strong>{Number(item.price) > 1 ? money.format(item.price) : 'Price on request'}</strong>
                   <div className="wishlist-item-actions">
@@ -962,7 +1060,7 @@ function SearchDrawer({ open, onClose, products, onAdd, onToggleWishlist, wishli
               type="text"
               value={term}
               onChange={(e) => setTerm(e.target.value)}
-              placeholder="Type weave, colour, fabric (e.g. Kanjivaram, Silk)..."
+              placeholder="Type category, colour, fabric (e.g. Sarees, Kurti, Cotton, Lehanga)..."
               aria-label="Search sarees input"
             />
             {term && (
@@ -975,7 +1073,7 @@ function SearchDrawer({ open, onClose, products, onAdd, onToggleWishlist, wishli
           {!term && (
             <div className="search-quick-tags">
               <span>Popular:</span>
-              {['Kanjivaram', 'Tissue', 'Handloom', 'Chanderi', 'Garnet', 'Pure silk'].map((tag) => (
+              {['Sarees', 'Kurti', 'Cotton Collections', 'Lehanga', 'Garnet', 'Pure silk'].map((tag) => (
                 <button key={tag} className="tag-chip" onClick={() => setTerm(tag)}>
                   {tag}
                 </button>
@@ -1004,7 +1102,7 @@ function SearchDrawer({ open, onClose, products, onAdd, onToggleWishlist, wishli
                 <div className="search-item-card" key={item.id}>
                   <img src={item.image_url || '/hero-saree.png'} alt={item.name} />
                   <div className="search-item-info">
-                    <span className="search-item-tag">{item.category} · {item.colour}</span>
+                    {item.colour && <span className="search-item-tag">{item.colour}</span>}
                     <h4>{item.name}</h4>
                   </div>
                   <div className="search-item-actions" style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -1053,7 +1151,7 @@ function CartDrawer({ open, onClose, cart, total, onChange }) {
           {!cart.length ? <div className="empty-cart"><ShoppingBag /><h3>Your bag is waiting.</h3><p>Discover a saree made to be remembered.</p><button onClick={onClose}>Explore the collection</button></div> : cart.map((item) => (
             <div className="cart-item" key={item.id}>
               <img src={item.image_url || '/hero-saree.png'} alt="" />
-              <div className="cart-details"><p>{item.category}</p><h3>{item.name}</h3><strong>{Number(item.price) > 1 ? money.format(item.price) : 'Price on request'}</strong><div className="quantity"><button onClick={() => onChange(item.id, -1)} aria-label="Decrease quantity">{item.quantity === 1 ? <Trash2 /> : <Minus />}</button><span>{item.quantity}</span><button onClick={() => onChange(item.id, 1)} aria-label="Increase quantity"><Plus /></button></div></div>
+              <div className="cart-details">{item.colour && <p>{item.colour}</p>}<h3>{item.name}</h3><strong>{Number(item.price) > 1 ? money.format(item.price) : 'Price on request'}</strong><div className="quantity"><button onClick={() => onChange(item.id, -1)} aria-label="Decrease quantity">{item.quantity === 1 ? <Trash2 /> : <Minus />}</button><span>{item.quantity}</span><button onClick={() => onChange(item.id, 1)} aria-label="Increase quantity"><Plus /></button></div></div>
             </div>
           ))}
         </div>
@@ -1072,7 +1170,7 @@ function SellerStudio({ open, onClose, onPublished }) {
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [form, setForm] = useState({ name: '', price: '', category: 'Kanjivaram', colour: '', material: '', description: '', stock: '1', featured: false })
+  const [form, setForm] = useState({ name: '', price: '', category: 'Sarees', colour: '', material: '', description: '', stock: '1', featured: false })
   const [image, setImage] = useState(null)
 
   useEffect(() => {
@@ -1109,7 +1207,7 @@ function SellerStudio({ open, onClose, onPublished }) {
       }
       if (error) throw error
       onPublished(data)
-      setForm({ name: '', price: '', category: 'Kanjivaram', colour: '', material: '', description: '', stock: '1', featured: false }); setImage(null); onClose()
+      setForm({ name: '', price: '', category: 'Sarees', colour: '', material: '', description: '', stock: '1', featured: false }); setImage(null); onClose()
     } catch (error) { setMessage(error.message) }
     setBusy(false)
   }
@@ -1128,7 +1226,7 @@ function SellerStudio({ open, onClose, onPublished }) {
         ) : (
           <form onSubmit={publish} className="product-form">
             <div className="form-row"><label>Saree name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label><label>Price (₹) (Optional)<input type="number" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="Optional" /></label></div>
-            <div className="form-row"><label>Weave<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>{categories.slice(1).map((item) => <option key={item}>{item}</option>)}</select></label><label>Colour<input value={form.colour} onChange={(e) => setForm({ ...form, colour: e.target.value })} required /></label></div>
+            <div className="form-row"><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>{categories.slice(1).map((item) => <option key={item}>{item}</option>)}</select></label><label>Colour<input value={form.colour} onChange={(e) => setForm({ ...form, colour: e.target.value })} required /></label></div>
             <div className="form-row"><label>Material<input value={form.material} onChange={(e) => setForm({ ...form, material: e.target.value })} required /></label><label>Stock<input type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} required /></label></div>
             <label>Description<textarea rows="3" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required /></label>
             <label className="upload-field"><Upload /><span>{image ? image.name : 'Upload saree photograph'}<small>JPG, PNG or WebP · up to 8 MB</small></span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImage(e.target.files?.[0] || null)} required /></label>

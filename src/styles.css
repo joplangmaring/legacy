@@ -117,13 +117,12 @@ img { display: block; width: 100%; }
   border-radius: 50%;
   object-fit: cover;
   flex: 0 0 auto;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
-  border: 1.5px solid rgba(212, 175, 55, 0.45);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  border: 0;
+  box-shadow: none;
 }
 .brand-mark:hover > img {
-  transform: scale(1.05);
-  box-shadow: 0 3px 14px rgba(212, 175, 55, 0.4);
+  transform: none;
+  box-shadow: none;
 }
 .brand-copy {
   display: inline-flex;
@@ -651,8 +650,8 @@ footer {
   padding: 0;
   background: transparent;
   object-fit: cover;
-  box-shadow: 0 0 14px rgba(212, 175, 55, 0.45);
-  border: 1.5px solid rgba(212, 175, 55, 0.6);
+  box-shadow: none;
+  border: 0;
 }
 .footer-brand p {
   color: #a4cbbe;
@@ -2069,5 +2068,359 @@ footer a:hover, footer button:hover {
     width: 100%;
     justify-content: center;
     order: 3;
+  }
+}
+
+/* ==========================================================================
+   Legal & Accessibility Pages (Editorial Two-Column Lookbook Layout)
+   ========================================================================== */
+.legal-page {
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+
+.legal-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.legal-back-link:hover {
+  color: var(--wine);
+}
+
+.legal-shell {
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(44px, 6vw, 84px) clamp(20px, 4.5vw, 64px) clamp(60px, 8vw, 104px);
+  flex: 1;
+}
+
+.legal-editorial-head {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: flex-end;
+  gap: clamp(24px, 4vw, 64px);
+  padding-bottom: clamp(32px, 4vw, 48px);
+  border-bottom: 1px solid var(--ink);
+}
+
+.legal-eyebrow {
+  margin: 0 0 12px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--wine);
+  font-weight: 600;
+}
+
+.legal-editorial-title-col h1 {
+  margin: 0;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(44px, 5.5vw, 72px);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.legal-editorial-title-col h1 em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--wine);
+}
+
+.legal-editorial-lede-col p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.68;
+  color: #3d5a66;
+}
+
+.legal-editorial-lede-col small {
+  display: block;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #6b8590;
+}
+
+.legal-editorial-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.legal-row {
+  display: grid;
+  grid-template-columns: 64px 280px 1fr;
+  align-items: baseline;
+  gap: 24px;
+  padding: clamp(28px, 3.5vw, 42px) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.legal-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-style: italic;
+  color: var(--wine);
+}
+
+.legal-row h2 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.legal-prose p,
+.legal-prose li {
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: #3d5a66;
+  margin: 0;
+}
+
+.legal-prose p + p {
+  margin-top: 12px;
+}
+
+.legal-prose ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+}
+
+.legal-prose a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.legal-prose a:hover {
+  color: var(--wine);
+}
+
+.legal-direct-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.legal-direct-links a {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 4px;
+}
+
+.legal-direct-links a:hover {
+  border-color: var(--wine);
+}
+
+@media (max-width: 860px) {
+  .legal-editorial-head {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .legal-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+/* ==========================================================================
+   Cookie & Privacy Consent Banner (Minimal Editorial Fashion Bar)
+   ========================================================================== */
+.consent-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  background: linear-gradient(135deg, #e6f3ee 0%, #f2f9f6 50%, #dff0e9 100%);
+  color: var(--ink);
+  border-top: 2px solid var(--wine);
+  box-shadow: 0 -8px 28px rgba(6, 47, 70, 0.12);
+  padding: 16px clamp(20px, 4.5vw, 64px);
+}
+
+/* Keep footer fully visible & lift "Chat with Us" above the cookie bar when open */
+body:has(.consent-banner) footer {
+  padding-bottom: 104px;
+}
+
+body:has(.consent-banner) .floating-whatsapp-btn {
+  bottom: 94px;
+}
+
+.consent-banner-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.consent-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.consent-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--wine);
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.consent-copy-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.consent-banner h2 {
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  margin: 0;
+  color: var(--wine);
+}
+
+.consent-banner p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.consent-policy-link {
+  color: var(--wine);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  margin-left: 4px;
+}
+
+.consent-policy-link:hover {
+  color: var(--wine-deep);
+}
+
+.consent-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.consent-secondary,
+.consent-primary {
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  white-space: nowrap;
+}
+
+.consent-secondary {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  border: 1px solid rgba(8, 122, 91, 0.4);
+}
+
+.consent-secondary:hover {
+  border-color: var(--wine);
+  background: #ffffff;
+  color: var(--wine);
+}
+
+.consent-primary {
+  background: var(--wine-deep);
+  color: #ffffff;
+  border: 1px solid var(--wine-deep);
+}
+
+.consent-primary:hover {
+  background: var(--wine);
+  border-color: var(--wine);
+}
+
+.footer-cookie-btn {
+  display: block;
+  color: #dceee8;
+  font-size: 12px;
+  margin: 6px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.footer-cookie-btn:hover {
+  color: #ffffff;
+}
+
+@media (max-width: 820px) {
+  .consent-banner {
+    padding: 16px 18px;
+  }
+  .consent-banner-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .consent-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  body:has(.consent-banner) footer {
+    padding-bottom: 156px;
+  }
+  body:has(.consent-banner) .floating-whatsapp-btn {
+    bottom: 146px;
   }
 }
